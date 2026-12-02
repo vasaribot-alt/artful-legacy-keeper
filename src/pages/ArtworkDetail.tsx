@@ -1,5 +1,7 @@
 import { TimeBasedMediaFields } from "@/components/TimeBasedMediaFields";
+import { ArtworkImageDropzone } from "@/components/ArtworkImageDropzone";
 import { cleanTimeBasedDetails, isTimeBasedType, type TimeBasedDetails } from "@/lib/timeBasedMedia";
+import { sortArtworksByYearDesc } from "@/lib/artworkOrder";
 import { useEffect, useState, useRef, useCallback } from "react";
 import { useSaveTracker, useUnsavedChangesWarning } from "@/components/StickySaveBar";
 import { useNavigate, useParams } from "react-router-dom";
@@ -30,7 +32,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { ArrowLeft, ChevronLeft, ChevronRight, ImagePlus, X, FileUp, FileText, Trash2, Eye, ShieldCheck, ShieldOff, ShieldX, Loader2 } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, X, FileUp, FileText, Trash2, Eye, ShieldCheck, ShieldOff, ShieldX, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { LocationHistoryManager } from "@/components/LocationHistoryManager";
 import { CorrespondencePanel } from "@/components/CorrespondencePanel";
@@ -142,7 +144,6 @@ const ArtworkDetail = () => {
   const [newImages, setNewImages] = useState<{ file: File; preview: string }[]>([]);
   const [deletedImageIds, setDeletedImageIds] = useState<string[]>([]);
   const [imagesReordered, setImagesReordered] = useState(false);
-  const imageInputRef = useRef<HTMLInputElement>(null);
   const photoSensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
 
   // Documents
@@ -160,15 +161,18 @@ const ArtworkDetail = () => {
       const activeRole = localStorage.getItem("activeRole") || "artist";
       const { data } = await supabase
         .from("artworks")
-        .select("id")
+        .select("id, year, created_at")
         .eq("owner_id", user.id)
         .eq("role_context", activeRole)
-        .order("created_at", { ascending: false });
+        .order("year", { ascending: false, nullsFirst: false })
+        .order("created_at", { ascending: false })
+        .order("id");
       if (!data) return;
-      const idx = data.findIndex((a) => a.id === id);
+      const ordered = sortArtworksByYearDesc(data);
+      const idx = ordered.findIndex((a) => a.id === id);
       setSiblingIds({
-        prev: idx > 0 ? data[idx - 1].id : null,
-        next: idx < data.length - 1 ? data[idx + 1].id : null,
+        prev: idx > 0 ? ordered[idx - 1].id : null,
+        next: idx < ordered.length - 1 ? ordered[idx + 1].id : null,
       });
     };
     loadSiblings();
@@ -564,10 +568,8 @@ const ArtworkDetail = () => {
     loadArtwork();
   };
 
-  const handleAddImages = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files || []);
-    setNewImages((prev) => [...prev, ...files.map((f) => ({ file: f, preview: URL.createObjectURL(f) }))]);
-    if (imageInputRef.current) imageInputRef.current.value = "";
+  const addImageFiles = (files: File[]) => {
+    setNewImages((prev) => [...prev, ...files.map((file) => ({ file, preview: URL.createObjectURL(file) }))]);
   };
 
   const handleAddDocs = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -736,17 +738,14 @@ const ArtworkDetail = () => {
                 </button>
               </div>
             ))}
-            <button
-              type="button"
-              onClick={() => imageInputRef.current?.click()}
-              className="w-24 h-24 rounded-sm border-2 border-dashed border-border flex flex-col items-center justify-center text-muted-foreground hover:border-foreground/40 transition-colors"
-            >
-              <ImagePlus className="w-5 h-5 mb-0.5" />
-              <span className="text-[10px]">{artworkType === "Video art" ? "Add photo" : "Add"}</span>
-            </button>
           </div>
-          <p className="text-[11px] text-muted-foreground mt-1.5">Drag photos to reorder. The first photo is the main image.</p>
-          <input ref={imageInputRef} type="file" accept="image/*" multiple onChange={handleAddImages} className="hidden" />
+          <ArtworkImageDropzone
+            onFiles={addImageFiles}
+            label={artworkType === "Video art" ? "Drop still images here or click to browse" : "Drop photos here or click to browse"}
+            description="Add one or several images. The first photo is the main image."
+            className="mt-2"
+          />
+          <p className="text-[11px] text-muted-foreground mt-1.5">Drag thumbnails to reorder them.</p>
           {id && visibleExistingImages.length > 0 && (
             <div className="mt-4">
               <ProtectWorkToggle

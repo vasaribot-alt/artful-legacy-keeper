@@ -1,4 +1,5 @@
 import { TimeBasedMediaFields } from "@/components/TimeBasedMediaFields";
+import { ArtworkImageDropzone } from "@/components/ArtworkImageDropzone";
 import { cleanTimeBasedDetails, isTimeBasedType, type TimeBasedDetails } from "@/lib/timeBasedMedia";
 import { useState, useEffect, useRef } from "react";
 import {
@@ -25,7 +26,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { Check, ChevronsUpDown, Plus, ImagePlus, X, Folder, Camera } from "lucide-react";
+import { Check, ChevronsUpDown, Plus, X, Folder, Camera } from "lucide-react";
 import { UnlinkedFilesPicker } from "@/components/UnlinkedFilesPicker";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
@@ -119,7 +120,6 @@ export const AddArtworkDialog = ({ open, onOpenChange, onSuccess, userRole = "ar
   const [soldDate, setSoldDate] = useState<Date | undefined>(undefined);
   const [images, setImages] = useState<ImagePreview[]>([]);
   const [currentUserId, setCurrentUserId] = useState<string>("");
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -204,14 +204,17 @@ export const AddArtworkDialog = ({ open, onOpenChange, onSuccess, userRole = "ar
     setNewSeriesInput("");
   };
 
-  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files || []);
+  const addImageFiles = (files: File[]) => {
     const newImages = files.map((file) => ({
       file,
       preview: URL.createObjectURL(file),
     }));
     setImages((prev) => [...prev, ...newImages]);
-    if (fileInputRef.current) fileInputRef.current.value = "";
+  };
+
+  const handleCameraSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    addImageFiles(Array.from(e.target.files || []));
+    e.target.value = "";
   };
 
   const removeImage = (index: number) => {
@@ -419,14 +422,6 @@ export const AddArtworkDialog = ({ open, onOpenChange, onSuccess, userRole = "ar
               ))}
               <button
                 type="button"
-                onClick={() => fileInputRef.current?.click()}
-                className="w-20 h-20 rounded-sm border-2 border-dashed border-border flex flex-col items-center justify-center text-muted-foreground hover:border-foreground/40 transition-colors"
-              >
-                <ImagePlus className="w-5 h-5 mb-0.5" />
-                <span className="text-[10px]">{artworkType === "Video art" ? "Upload photo" : "Upload"}</span>
-              </button>
-              <button
-                type="button"
                 onClick={() => cameraInputRef.current?.click()}
                 className="md:hidden w-20 h-20 rounded-sm border-2 border-dashed border-border flex flex-col items-center justify-center text-muted-foreground hover:border-foreground/40 transition-colors"
               >
@@ -442,13 +437,10 @@ export const AddArtworkDialog = ({ open, onOpenChange, onSuccess, userRole = "ar
                 <span className="text-[10px] text-center leading-tight px-1">From Files</span>
               </button>
             </div>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              multiple
-              onChange={handleFileSelect}
-              className="hidden"
+            <ArtworkImageDropzone
+              onFiles={addImageFiles}
+              label={artworkType === "Video art" ? "Drop still images here or click to browse" : "Drop photos here or click to browse"}
+              className="mt-2"
             />
             <input
               ref={cameraInputRef}
@@ -456,7 +448,7 @@ export const AddArtworkDialog = ({ open, onOpenChange, onSuccess, userRole = "ar
               accept="image/*"
               capture="environment"
               multiple
-              onChange={handleFileSelect}
+              onChange={handleCameraSelect}
               className="hidden"
             />
           </div>

@@ -20,6 +20,7 @@ import { ArtistFirstSteps } from "@/components/ArtistFirstSteps";
 import { WebsiteReminder } from "@/components/WebsiteReminder";
 import { ArtistArtworkExport } from "@/components/ArtistArtworkExport";
 import { deleteSelectedArtworks } from "@/lib/bulkArtworkDelete";
+import { sortArtworksByYearDesc } from "@/lib/artworkOrder";
 import { startIdVerification } from "@/lib/startIdVerification";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -311,14 +312,17 @@ const Dashboard = () => {
       .select("*")
       .eq("owner_id", user!.id)
       .eq("role_context", activeRole)
-      .order("created_at", { ascending: false });
+      .order("year", { ascending: false, nullsFirst: false })
+      .order("created_at", { ascending: false })
+      .order("id");
     if (error) {
       toast.error("Failed to load artworks");
     } else {
-      setArtworks(data || []);
-      // Build gallery view data with images
+      const orderedArtworks = sortArtworksByYearDesc((data || []) as Artwork[]);
+      setArtworks(orderedArtworks);
+      // Build gallery view data with images in the same permanent year order
       const withImages: ArtworkWithImage[] = await Promise.all(
-        (data || []).map(async (art) => {
+        orderedArtworks.map(async (art) => {
           const { data: imgs } = await supabase
             .from("artwork_images")
             .select("storage_path")

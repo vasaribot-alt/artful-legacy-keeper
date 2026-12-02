@@ -18,6 +18,7 @@ interface ArtworkWithImage {
 
 import { useUnitPreference } from "@/hooks/useUnitPreference";
 import { useScrollRestoration } from "@/hooks/use-scroll-restoration";
+import { sortArtworksByYearDesc } from "@/lib/artworkOrder";
 import { ImageLightbox } from "@/components/ImageLightbox";
 import { Expand } from "lucide-react";
 
@@ -36,15 +37,18 @@ const ArtworksGalleryView = () => {
 
       const { data } = await supabase
         .from("artworks")
-        .select("id, title, artwork_type, medium, year, height, width, depth")
+        .select("id, title, artwork_type, medium, year, height, width, depth, created_at")
         .eq("owner_id", session.user.id)
-        .order("created_at", { ascending: false });
+        .eq("role_context", localStorage.getItem("activeRole") || "artist")
+        .order("year", { ascending: false, nullsFirst: false })
+        .order("created_at", { ascending: false })
+        .order("id");
 
       if (!data) { setLoading(false); return; }
 
       // Fetch all images for each artwork so a series can be viewed in full
       const withImages: ArtworkWithImage[] = await Promise.all(
-        data.map(async (art) => {
+        sortArtworksByYearDesc(data).map(async (art) => {
           const { data: imgs } = await supabase
             .from("artwork_images")
             .select("storage_path")

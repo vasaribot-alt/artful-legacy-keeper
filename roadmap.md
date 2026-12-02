@@ -1,3 +1,7 @@
+## Artwork photo drops and year order (2026-12-02)
+- [x] Add multiple-image drag-and-drop to the add-artwork and edit-artwork photo controls while retaining browsing and camera capture.
+- [x] Make signed-in artwork views and previous/next navigation permanently newest-year-first (2026 before older years), with undated works last; twelve targeted tests passed and a signed-in temporary artwork accepted drops in add/edit, saved and reloaded two photos, appeared first with year 2026, then was removed with its files. Build OK; no page errors.
+
 ## Ambassador website links (2026-11-27)
 - [x] Link Elin, Krešimira and Alfred on Supporters to their matching published artist websites; unmatched names remain unchanged. Ten tests passed; Elin’s fully loaded destination, desktop/phone layout and no runtime errors verified; build OK. Awaits publishing.
 

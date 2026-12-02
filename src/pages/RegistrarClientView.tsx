@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Plus, Upload, Download } from "lucide-react";
 import { toast } from "sonner";
 import { exportArtworksToArtlogic } from "@/lib/artlogicExport";
+import { sortArtworksByYearDesc } from "@/lib/artworkOrder";
 import { BulkImportDialog } from "@/components/BulkImportDialog";
 import { AddArtworkDialog } from "@/components/AddArtworkDialog";
 import { RegistrarWorkspaceLayout } from "@/components/RegistrarWorkspaceLayout";
@@ -44,12 +45,15 @@ function ArtworksSection({ ownerId, clientRole }: { ownerId: string; clientRole:
     setLoading(true);
     const { data } = await supabase
       .from("artworks")
-      .select("id, title, year, medium")
+      .select("id, title, year, medium, created_at")
       .eq("owner_id", ownerId)
-      .order("created_at", { ascending: false });
+      .eq("role_context", clientRole)
+      .order("year", { ascending: false, nullsFirst: false })
+      .order("created_at", { ascending: false })
+      .order("id");
 
     const withImages: ClientArtwork[] = await Promise.all(
-      (data || []).map(async (art) => {
+      sortArtworksByYearDesc(data || []).map(async (art) => {
         const { data: imgs } = await supabase
           .from("artwork_images")
           .select("storage_path")
