@@ -26,7 +26,7 @@ const GOVERNANCE = [
   { icon: Building2, title: "Dutch stichting", body: "Registered as a non-profit foundation under Dutch law, with statutes filed at the Chamber of Commerce (KvK)." },
   { icon: Scale, title: "Statutory Board", body: "The statutory board sets policy, oversees operations and is responsible for GARF’s accounts and use of its resources." },
   { icon: ScrollText, title: "Governance documents", body: "Read the approved public governance documents.", href: "/about#governance" },
-  { icon: FileText, title: "Annual reporting", body: "Reporting information will be added to the Governance section as reports become available.", href: "/about#governance" },
+  { icon: FileText, title: "Annual reporting", body: "Read GARF’s 2027 policy and funding plan and its 2026 interim activity and financial reports in the Governance section.", href: "/about#governance" },
 ];
 
 const IMPACT = [
