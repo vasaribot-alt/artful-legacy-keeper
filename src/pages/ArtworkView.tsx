@@ -281,6 +281,17 @@ const ArtworkView = () => {
               {artwork.artwork_type && (
                 <DetailRow label="Type" value={artwork.artwork_type} />
               )}
+              {(() => {
+                const raw = (artwork.time_based_details as { videoUrl?: string } | null)?.videoUrl?.trim();
+                if (!raw) return null;
+                const href = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
+                return (
+                  <div className="flex items-baseline gap-3">
+                    <span className="text-xs text-muted-foreground uppercase tracking-wider w-28 shrink-0">Video</span>
+                    <a href={href} target="_blank" rel="noopener noreferrer" className="text-sm underline underline-offset-4 break-all">Watch video</a>
+                  </div>
+                );
+              })()}
               {artwork.sub_category && (
                 <DetailRow label="Sub-category" value={artwork.sub_category} />
               )}
