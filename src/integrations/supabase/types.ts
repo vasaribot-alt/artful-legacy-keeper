@@ -37,6 +37,7 @@ export type Database = {
           updated_at: string
           website: string | null
         }
+        ComputedFields: never
         Insert: {
           assigned_to?: string | null
           category?: string
@@ -102,6 +103,7 @@ export type Database = {
           storage_path: string
           title: string
         }
+        ComputedFields: never
         Insert: {
           context?: string | null
           created_at?: string
@@ -171,6 +173,7 @@ export type Database = {
           tier: Database["public"]["Enums"]["founding_artist_tier"]
           website: string | null
         }
+        ComputedFields: never
         Insert: {
           added_by: string
           artist_name: string
@@ -253,6 +256,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           body?: string | null
           created_at?: string
@@ -282,7 +286,7 @@ export type Database = {
           about_text: string | null
           artwork_ids: string[] | null
           billing_status: string
-          contact_options: Json
+          contact_options: NonNullable<Json>
           created_at: string
           custom_domain: string | null
           custom_domain_status: string
@@ -292,7 +296,7 @@ export type Database = {
           id: string
           is_enabled: boolean
           legacy_mode: boolean
-          sections: Json
+          sections: NonNullable<Json>
           setup_fee_paid_at: string | null
           site_title: string | null
           slug: string
@@ -300,11 +304,12 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           about_text?: string | null
           artwork_ids?: string[] | null
           billing_status?: string
-          contact_options?: Json
+          contact_options?: NonNullable<Json>
           created_at?: string
           custom_domain?: string | null
           custom_domain_status?: string
@@ -314,7 +319,7 @@ export type Database = {
           id?: string
           is_enabled?: boolean
           legacy_mode?: boolean
-          sections?: Json
+          sections?: NonNullable<Json>
           setup_fee_paid_at?: string | null
           site_title?: string | null
           slug: string
@@ -326,7 +331,7 @@ export type Database = {
           about_text?: string | null
           artwork_ids?: string[] | null
           billing_status?: string
-          contact_options?: Json
+          contact_options?: NonNullable<Json>
           created_at?: string
           custom_domain?: string | null
           custom_domain_status?: string
@@ -336,7 +341,7 @@ export type Database = {
           id?: string
           is_enabled?: boolean
           legacy_mode?: boolean
-          sections?: Json
+          sections?: NonNullable<Json>
           setup_fee_paid_at?: string | null
           site_title?: string | null
           slug?: string
@@ -362,6 +367,7 @@ export type Database = {
           id: string
           page_reference: string | null
         }
+        ComputedFields: never
         Insert: {
           artwork_id: string
           catalogue_id: string
@@ -403,6 +409,7 @@ export type Database = {
           id: string
           storage_path: string
         }
+        ComputedFields: never
         Insert: {
           artwork_id: string
           created_at?: string
@@ -438,6 +445,7 @@ export type Database = {
           cv_entry_id: string
           id: string
         }
+        ComputedFields: never
         Insert: {
           artwork_id: string
           created_at?: string
@@ -482,6 +490,7 @@ export type Database = {
           web_storage_path: string | null
           width: number | null
         }
+        ComputedFields: never
         Insert: {
           artwork_id: string
           created_at?: string
@@ -536,6 +545,7 @@ export type Database = {
           to_room: string | null
           to_shelf: string | null
         }
+        ComputedFields: never
         Insert: {
           artwork_id: string
           created_at?: string
@@ -594,6 +604,7 @@ export type Database = {
           reviewed_by: string | null
           status: string
         }
+        ComputedFields: never
         Insert: {
           artwork_id: string
           confidence: number
@@ -665,6 +676,7 @@ export type Database = {
           size_label: string
           width: number | null
         }
+        ComputedFields: never
         Insert: {
           artist_proofs?: number
           artwork_id: string
@@ -708,6 +720,7 @@ export type Database = {
           appraised_by: string | null
           appraised_value: number | null
           artist_name: string | null
+          artist_nationality: string | null
           artist_proofs: number | null
           artwork_location: string | null
           artwork_type: string | null
@@ -769,6 +782,7 @@ export type Database = {
           width: number | null
           year: number | null
         }
+        ComputedFields: never
         Insert: {
           acquisition_cost?: number | null
           ai_described_at?: string | null
@@ -777,6 +791,7 @@ export type Database = {
           appraised_by?: string | null
           appraised_value?: number | null
           artist_name?: string | null
+          artist_nationality?: string | null
           artist_proofs?: number | null
           artwork_location?: string | null
           artwork_type?: string | null
@@ -846,6 +861,7 @@ export type Database = {
           appraised_by?: string | null
           appraised_value?: number | null
           artist_name?: string | null
+          artist_nationality?: string | null
           artist_proofs?: number | null
           artwork_location?: string | null
           artwork_type?: string | null
@@ -924,6 +940,7 @@ export type Database = {
           title: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           authors?: string | null
           cover_file_size?: number | null
@@ -964,6 +981,7 @@ export type Database = {
           owner_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           created_at?: string
@@ -996,6 +1014,7 @@ export type Database = {
           role: string | null
           subject: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -1032,6 +1051,7 @@ export type Database = {
           sha256: string
           storage_path: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           file_name: string
@@ -1082,6 +1102,7 @@ export type Database = {
           storage_path: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           attachment_bytes?: number
           created_at?: string
@@ -1131,6 +1152,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           artwork_id?: string | null
           confidence?: number | null
@@ -1203,6 +1225,7 @@ export type Database = {
           updated_at: string
           visibility: string
         }
+        ComputedFields: never
         Insert: {
           body_html_path?: string | null
           body_text?: string | null
@@ -1268,6 +1291,7 @@ export type Database = {
           payload: Json | null
           submission_id: string
         }
+        ComputedFields: never
         Insert: {
           action: string
           actor_id?: string | null
@@ -1306,6 +1330,7 @@ export type Database = {
           sort_order: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           affiliation?: string | null
           artist_user_id: string
@@ -1340,6 +1365,7 @@ export type Database = {
           vote: string
           voter_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -1377,6 +1403,7 @@ export type Database = {
           storage_path: string
           submission_id: string
         }
+        ComputedFields: never
         Insert: {
           caption?: string | null
           created_at?: string
@@ -1430,6 +1457,7 @@ export type Database = {
           width: number | null
           year_estimated: string | null
         }
+        ComputedFields: never
         Insert: {
           artist_owner_id: string
           condition_notes?: string | null
@@ -1494,6 +1522,7 @@ export type Database = {
           section: string
           year: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           display_order?: number
@@ -1535,6 +1564,7 @@ export type Database = {
           storage_path: string
           web_storage_path: string | null
         }
+        ComputedFields: never
         Insert: {
           caption?: string | null
           created_at?: string
@@ -1588,6 +1618,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount_cents?: number | null
           cancel_at_period_end?: boolean | null
@@ -1643,6 +1674,7 @@ export type Database = {
           stripe_subscription_id: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           amount_cents: number
           created_at?: string
@@ -1690,6 +1722,7 @@ export type Database = {
           message: string | null
           tier: Database["public"]["Enums"]["donor_tier"]
         }
+        ComputedFields: never
         Insert: {
           added_by: string
           avatar_url?: string | null
@@ -1730,6 +1763,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           artwork_location?: string | null
           artwork_size_id: string
@@ -1787,6 +1821,7 @@ export type Database = {
           template_name: string
           unsubscribed_at: string | null
         }
+        ComputedFields: never
         Insert: {
           bounced_at?: string | null
           click_count?: number
@@ -1839,6 +1874,7 @@ export type Database = {
           transactional_email_ttl_minutes: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           auth_email_ttl_minutes?: number
           batch_size?: number
@@ -1867,6 +1903,7 @@ export type Database = {
           token: string
           used_at: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -1901,6 +1938,7 @@ export type Database = {
           successor_user_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           activated_at?: string | null
           activated_by?: string | null
@@ -1944,6 +1982,7 @@ export type Database = {
           exhibition_id: string
           id: string
         }
+        ComputedFields: never
         Insert: {
           artwork_id: string
           created_at?: string
@@ -1983,6 +2022,7 @@ export type Database = {
           id: string
           storage_path: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           exhibition_id: string
@@ -2028,6 +2068,7 @@ export type Database = {
           web_storage_path: string | null
           width: number | null
         }
+        ComputedFields: never
         Insert: {
           ai_described_at?: string | null
           ai_description?: string | null
@@ -2072,33 +2113,34 @@ export type Database = {
       }
       exhibition_plans: {
         Row: {
-          budget: Json
+          budget: NonNullable<Json>
           created_at: string
           exhibition_id: string
           id: string
           notes: string | null
           owner_id: string
-          tasks: Json
+          tasks: NonNullable<Json>
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
-          budget?: Json
+          budget?: NonNullable<Json>
           created_at?: string
           exhibition_id: string
           id?: string
           notes?: string | null
           owner_id: string
-          tasks?: Json
+          tasks?: NonNullable<Json>
           updated_at?: string
         }
         Update: {
-          budget?: Json
+          budget?: NonNullable<Json>
           created_at?: string
           exhibition_id?: string
           id?: string
           notes?: string | null
           owner_id?: string
-          tasks?: Json
+          tasks?: NonNullable<Json>
           updated_at?: string
         }
         Relationships: [
@@ -2131,6 +2173,7 @@ export type Database = {
           user_id: string
           venue: string | null
         }
+        ComputedFields: never
         Insert: {
           artists?: string | null
           city?: string | null
@@ -2186,6 +2229,7 @@ export type Database = {
           updated_at: string
           uploaded_by: string
         }
+        ComputedFields: never
         Insert: {
           category?: string
           created_at?: string
@@ -2224,6 +2268,7 @@ export type Database = {
           tier: Database["public"]["Enums"]["founding_artist_tier"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           invite_code_id?: string | null
@@ -2268,6 +2313,7 @@ export type Database = {
           tier: Database["public"]["Enums"]["founding_supporter_tier"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           anonymous_public?: boolean
           applicant_type?: Database["public"]["Enums"]["founding_supporter_applicant_type"]
@@ -2326,6 +2372,7 @@ export type Database = {
           rank: number | null
           website: string | null
         }
+        ComputedFields: never
         Insert: {
           city?: string | null
           contact_name?: string | null
@@ -2376,6 +2423,7 @@ export type Database = {
           vat_number: string | null
           website: string | null
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           business_id?: string | null
@@ -2418,6 +2466,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           artist_id?: string | null
           created_at?: string
@@ -2468,6 +2517,7 @@ export type Database = {
           sale_price: number | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           acquisition_cost?: number | null
           artwork_id: string
@@ -2531,6 +2581,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           assigned_to?: string | null
           campaign_tag?: string | null
@@ -2600,6 +2651,7 @@ export type Database = {
           updated_at: string
           website: string | null
         }
+        ComputedFields: never
         Insert: {
           category: string
           consent_contact?: boolean
@@ -2665,6 +2717,7 @@ export type Database = {
           updated_at: string
           website: string | null
         }
+        ComputedFields: never
         Insert: {
           applicant_role?: string
           birth_year?: number | null
@@ -2730,6 +2783,7 @@ export type Database = {
           used_at: string | null
           used_by: string | null
         }
+        ComputedFields: never
         Insert: {
           code: string
           created_at?: string
@@ -2766,6 +2820,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           body?: string
           created_at?: string
@@ -2812,6 +2867,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           country?: string | null
           created_at?: string
@@ -2871,9 +2927,10 @@ export type Database = {
           updated_at: string
           year: string | null
         }
+        ComputedFields: never
         Insert: {
           artist_name: string
-          artist_name_normalized?: string | null
+          artist_name_normalized?: never
           claimed_artwork_id?: string | null
           claimed_at?: string | null
           claimed_by?: string | null
@@ -2895,7 +2952,7 @@ export type Database = {
         }
         Update: {
           artist_name?: string
-          artist_name_normalized?: string | null
+          artist_name_normalized?: never
           claimed_artwork_id?: string | null
           claimed_at?: string | null
           claimed_by?: string | null
@@ -2928,6 +2985,7 @@ export type Database = {
           subject: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           body?: string
           category?: string | null
@@ -2966,6 +3024,7 @@ export type Database = {
           updated_at: string
           website: string | null
         }
+        ComputedFields: never
         Insert: {
           contact_email?: string | null
           country?: string | null
@@ -3019,6 +3078,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -3061,6 +3121,7 @@ export type Database = {
           id: string
           portfolio_id: string
         }
+        ComputedFields: never
         Insert: {
           artwork_id: string
           created_at?: string
@@ -3101,6 +3162,7 @@ export type Database = {
           share_token: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -3131,7 +3193,7 @@ export type Database = {
           city: string | null
           committee_connected: boolean
           committee_quorum: number
-          contact_visibility: Json
+          contact_visibility: NonNullable<Json>
           contacts: string | null
           country: string | null
           cr_compilers: string | null
@@ -3176,6 +3238,7 @@ export type Database = {
           website: string | null
           willing_to_lend: boolean
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           biography?: string | null
@@ -3187,7 +3250,7 @@ export type Database = {
           city?: string | null
           committee_connected?: boolean
           committee_quorum?: number
-          contact_visibility?: Json
+          contact_visibility?: NonNullable<Json>
           contacts?: string | null
           country?: string | null
           cr_compilers?: string | null
@@ -3243,7 +3306,7 @@ export type Database = {
           city?: string | null
           committee_connected?: boolean
           committee_quorum?: number
-          contact_visibility?: Json
+          contact_visibility?: NonNullable<Json>
           contacts?: string | null
           country?: string | null
           cr_compilers?: string | null
@@ -3308,6 +3371,7 @@ export type Database = {
           requested_by: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           granted_at?: string
           id?: string
@@ -3332,7 +3396,7 @@ export type Database = {
         Row: {
           arcs_member: boolean
           arcs_member_id: string | null
-          cms_experience: Json
+          cms_experience: NonNullable<Json>
           created_at: string
           credentials: string | null
           cv_file_path: string | null
@@ -3343,7 +3407,7 @@ export type Database = {
           languages: string[]
           nationality: string | null
           professional_statement: string | null
-          references_json: Json
+          references_json: NonNullable<Json>
           review_notes: string | null
           reviewed_at: string | null
           reviewed_by: string | null
@@ -3354,10 +3418,11 @@ export type Database = {
           work_areas: string[]
           years_experience: number | null
         }
+        ComputedFields: never
         Insert: {
           arcs_member?: boolean
           arcs_member_id?: string | null
-          cms_experience?: Json
+          cms_experience?: NonNullable<Json>
           created_at?: string
           credentials?: string | null
           cv_file_path?: string | null
@@ -3368,7 +3433,7 @@ export type Database = {
           languages?: string[]
           nationality?: string | null
           professional_statement?: string | null
-          references_json?: Json
+          references_json?: NonNullable<Json>
           review_notes?: string | null
           reviewed_at?: string | null
           reviewed_by?: string | null
@@ -3382,7 +3447,7 @@ export type Database = {
         Update: {
           arcs_member?: boolean
           arcs_member_id?: string | null
-          cms_experience?: Json
+          cms_experience?: NonNullable<Json>
           created_at?: string
           credentials?: string | null
           cv_file_path?: string | null
@@ -3393,7 +3458,7 @@ export type Database = {
           languages?: string[]
           nationality?: string | null
           professional_statement?: string | null
-          references_json?: Json
+          references_json?: NonNullable<Json>
           review_notes?: string | null
           reviewed_at?: string | null
           reviewed_by?: string | null
@@ -3422,6 +3487,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string | null
@@ -3465,6 +3531,7 @@ export type Database = {
           storage_path: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           caption?: string | null
           created_at?: string
@@ -3502,7 +3569,7 @@ export type Database = {
           availability_note: string | null
           available_for_freelance: boolean
           available_for_travel: boolean
-          cms_experience: Json
+          cms_experience: NonNullable<Json>
           created_at: string
           credentials: string | null
           cv_file_path: string | null
@@ -3522,13 +3589,14 @@ export type Database = {
           work_areas: string[]
           years_experience: number | null
         }
+        ComputedFields: never
         Insert: {
           arcs_member?: boolean
           arcs_member_id?: string | null
           availability_note?: string | null
           available_for_freelance?: boolean
           available_for_travel?: boolean
-          cms_experience?: Json
+          cms_experience?: NonNullable<Json>
           created_at?: string
           credentials?: string | null
           cv_file_path?: string | null
@@ -3554,7 +3622,7 @@ export type Database = {
           availability_note?: string | null
           available_for_freelance?: boolean
           available_for_travel?: boolean
-          cms_experience?: Json
+          cms_experience?: NonNullable<Json>
           created_at?: string
           credentials?: string | null
           cv_file_path?: string | null
@@ -3587,12 +3655,13 @@ export type Database = {
           kind: string
           label: string
           owner_id: string
-          payload: Json
+          payload: NonNullable<Json>
           run_id: string
           source_url: string | null
           status: string
           value: string | null
         }
+        ComputedFields: never
         Insert: {
           confidence?: string | null
           created_at?: string
@@ -3603,7 +3672,7 @@ export type Database = {
           kind: string
           label: string
           owner_id: string
-          payload?: Json
+          payload?: NonNullable<Json>
           run_id: string
           source_url?: string | null
           status?: string
@@ -3619,7 +3688,7 @@ export type Database = {
           kind?: string
           label?: string
           owner_id?: string
-          payload?: Json
+          payload?: NonNullable<Json>
           run_id?: string
           source_url?: string | null
           status?: string
@@ -3646,9 +3715,10 @@ export type Database = {
           id: string
           owner_id: string
           seed_urls: string[]
-          sources: Json
+          sources: NonNullable<Json>
           status: string
         }
+        ComputedFields: never
         Insert: {
           artist_name?: string | null
           completed_at?: string | null
@@ -3659,7 +3729,7 @@ export type Database = {
           id?: string
           owner_id: string
           seed_urls?: string[]
-          sources?: Json
+          sources?: NonNullable<Json>
           status?: string
         }
         Update: {
@@ -3672,7 +3742,7 @@ export type Database = {
           id?: string
           owner_id?: string
           seed_urls?: string[]
-          sources?: Json
+          sources?: NonNullable<Json>
           status?: string
         }
         Relationships: []
@@ -3684,6 +3754,7 @@ export type Database = {
           name: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -3708,12 +3779,13 @@ export type Database = {
           notes: string | null
           owner_id: string
           page_count: number
-          pages: Json
+          pages: NonNullable<Json>
           pdf_path: string
           role_context: string
           title: string
           year: number | null
         }
+        ComputedFields: never
         Insert: {
           allow_public_download?: boolean
           created_at?: string
@@ -3723,7 +3795,7 @@ export type Database = {
           notes?: string | null
           owner_id: string
           page_count: number
-          pages?: Json
+          pages?: NonNullable<Json>
           pdf_path: string
           role_context?: string
           title: string
@@ -3738,7 +3810,7 @@ export type Database = {
           notes?: string | null
           owner_id?: string
           page_count?: number
-          pages?: Json
+          pages?: NonNullable<Json>
           pdf_path?: string
           role_context?: string
           title?: string
@@ -3758,6 +3830,7 @@ export type Database = {
           organisation: string | null
           signatory_type: string
         }
+        ComputedFields: never
         Insert: {
           comment?: string | null
           country?: string | null
@@ -3796,6 +3869,7 @@ export type Database = {
           stripe_price_id: string | null
           stripe_product_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string | null
@@ -3832,6 +3906,7 @@ export type Database = {
           metadata: Json | null
           reason: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -3861,6 +3936,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           cancel_at_period_end?: boolean
           created_at?: string
@@ -3905,6 +3981,7 @@ export type Database = {
           referrer: string | null
           visitor_hash: string | null
         }
+        ComputedFields: never
         Insert: {
           clicked_at?: string
           country?: string | null
@@ -3947,6 +4024,7 @@ export type Database = {
           source_table: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           code: string
           created_at?: string
@@ -3981,6 +4059,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -4000,6 +4079,7 @@ export type Database = {
           tier_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           assigned_at?: string
           assigned_by?: string | null
@@ -4042,6 +4122,7 @@ export type Database = {
           web_storage_path: string | null
           width: number | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           file_name: string
@@ -4096,8 +4177,9 @@ export type Database = {
           subject: string | null
           updated_at: string
           user_id: string
-          website_findings: Json
+          website_findings: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           account_role?: Database["public"]["Enums"]["app_role"]
           body?: string | null
@@ -4111,7 +4193,7 @@ export type Database = {
           subject?: string | null
           updated_at?: string
           user_id: string
-          website_findings?: Json
+          website_findings?: NonNullable<Json>
         }
         Update: {
           account_role?: Database["public"]["Enums"]["app_role"]
@@ -4126,7 +4208,7 @@ export type Database = {
           subject?: string | null
           updated_at?: string
           user_id?: string
-          website_findings?: Json
+          website_findings?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -4177,7 +4259,7 @@ export type Database = {
       find_artist_by_email: { Args: { _email: string }; Returns: string }
       find_registrar_by_email: { Args: { _email: string }; Returns: string }
       get_artist_archive_usage: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           archival_document_count: number
           sketchbook_count: number
@@ -4263,7 +4345,7 @@ export type Database = {
         }[]
       }
       get_onboarding_progress: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           artist_artworks: number
           artist_artworks_with_image: number
@@ -4349,7 +4431,7 @@ export type Database = {
         }[]
       }
       get_public_donors: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           avatar_url: string
           created_at: string
@@ -4429,7 +4511,7 @@ export type Database = {
         }[]
       }
       get_statement_signatories: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           country: string
           created_at: string
@@ -4438,7 +4520,10 @@ export type Database = {
           signatory_type: string
         }[]
       }
-      get_statement_signatory_count: { Args: never; Returns: number }
+      get_statement_signatory_count: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       get_user_storage_status: {
         Args: { _user_id: string }
         Returns: {
@@ -4458,7 +4543,7 @@ export type Database = {
         }[]
       }
       get_verified_registrars: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           arcs_member: boolean
           arcs_member_id: string
@@ -4510,7 +4595,7 @@ export type Database = {
         Returns: boolean
       }
       list_galleries_admin: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           city: string
           contact_name: string
@@ -4528,7 +4613,7 @@ export type Database = {
         }[]
       }
       list_public_artist_websites: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           custom_domain: string
           full_name: string

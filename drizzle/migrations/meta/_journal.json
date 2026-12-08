@@ -204,6 +204,13 @@
       "when": 1795614746040,
       "tag": "0028_add_time_based_media_details",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1796736088810,
+      "tag": "0029_add_collector_artist_nationality",
+      "breakpoints": true
     }
   ]
 }

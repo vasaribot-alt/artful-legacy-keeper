@@ -1,0 +1,2 @@
+ALTER TABLE public.artworks ADD COLUMN IF NOT EXISTS artist_nationality text;
+COMMENT ON COLUMN public.artworks.artist_nationality IS 'Optional artist nationality recorded by the artwork owner; not an identity verification claim.';
