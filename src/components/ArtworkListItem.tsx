@@ -5,10 +5,13 @@ import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/h
 import { Checkbox } from "@/components/ui/checkbox";
 import { VerificationBadge } from "@/components/VerificationBadge";
 import { ImageLightbox } from "@/components/ImageLightbox";
+import { CollectorArtworkHeading } from "@/components/CollectorArtworkHeading";
 
 interface Artwork {
   id: string;
   title: string;
+  artist_name?: string | null;
+  artist_nationality?: string | null;
   artwork_type: string | null;
   medium: string | null;
   year: number | null;
@@ -31,12 +34,13 @@ import { useUnitPreference } from "@/hooks/useUnitPreference";
 
 interface ArtworkListItemProps {
   artwork: Artwork;
+  artistFirst?: boolean;
   selectable?: boolean;
   selected?: boolean;
   onSelectChange?: (id: string, checked: boolean) => void;
 }
 
-export const ArtworkListItem = ({ artwork, selectable, selected, onSelectChange }: ArtworkListItemProps) => {
+export const ArtworkListItem = ({ artwork, selectable, selected, onSelectChange, artistFirst = false }: ArtworkListItemProps) => {
   const navigate = useNavigate();
   const { formatDims } = useUnitPreference();
   const dims = formatDims(artwork.height, artwork.width, artwork.depth) || artwork.dimensions;
@@ -111,7 +115,7 @@ export const ArtworkListItem = ({ artwork, selectable, selected, onSelectChange 
       </HoverCard>
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2">
-          <h3 className="text-sm font-medium truncate">{artwork.title}</h3>
+          <CollectorArtworkHeading title={artwork.title} artistName={artwork.artist_name} nationality={artwork.artist_nationality} artistFirst={artistFirst} />
           <VerificationBadge status={artwork.verification_status} className="shrink-0" />
         </div>
         <div className="flex items-center gap-2 text-xs text-muted-foreground flex-wrap">

@@ -7,6 +7,8 @@ import { ChevronLeft, ChevronRight, Pencil, ArrowLeft, FileText } from "lucide-r
 import { toast } from "sonner";
 import { AppLayout } from "@/components/AppLayout";
 import { ImageLightbox } from "@/components/ImageLightbox";
+import { collectorLabels, readCollectorOrder, sortCollectorArtworks } from "@/lib/collectorDisplay";
+import { sortArtworksByYearDesc } from "@/lib/artworkOrder";
 
 interface ArtworkImage {
   id: string;
@@ -23,6 +25,7 @@ const ArtworkView = () => {
   const { formatDims: formatDimensionsFn } = useUnitPreference();
   const [loading, setLoading] = useState(true);
   const [artwork, setArtwork] = useState<any>(null);
+  const [artistFirst, setArtistFirst] = useState(false);
   const [images, setImages] = useState<ArtworkImage[]>([]);
   const [activeImage, setActiveImage] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
@@ -38,17 +41,19 @@ const ArtworkView = () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
       const activeRole = localStorage.getItem("activeRole") || "artist";
+      setArtistFirst(activeRole === "collector" && readCollectorOrder(user.id) === "artist");
       const { data } = await supabase
         .from("artworks")
-        .select("id")
+        .select("id, title, artist_name, year, created_at")
         .eq("owner_id", user.id)
         .eq("role_context", activeRole)
         .order("created_at", { ascending: false });
       if (!data) return;
-      const idx = data.findIndex((a) => a.id === id);
+      const ordered = activeRole === "collector" ? sortCollectorArtworks(data, readCollectorOrder(user.id)) : sortArtworksByYearDesc(data);
+      const idx = ordered.findIndex((a) => a.id === id);
       setSiblingIds({
-        prev: idx > 0 ? data[idx - 1].id : null,
-        next: idx < data.length - 1 ? data[idx + 1].id : null,
+        prev: idx > 0 ? ordered[idx - 1].id : null,
+        next: idx >= 0 && idx < ordered.length - 1 ? ordered[idx + 1].id : null,
       });
     };
     loadSiblings();
@@ -205,7 +210,7 @@ const ArtworkView = () => {
   );
 
   return (
-    <AppLayout title={artwork.title} headerActions={headerActions}>
+    <AppLayout title={collectorLabels(artwork, artistFirst).primary} headerActions={headerActions}>
       <div className="max-w-5xl mx-auto px-6 py-10">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
           {/* Image section */}
@@ -262,10 +267,9 @@ const ArtworkView = () => {
           {/* Details section */}
           <div className="space-y-6">
             <div>
-              <h1 className="text-2xl font-semibold tracking-tight italic">{artwork.title}</h1>
-              {artwork.artist_name && (
-                <p className="text-base text-muted-foreground mt-0.5">{artwork.artist_name}</p>
-              )}
+              <h1 className="text-2xl font-semibold break-words">{collectorLabels(artwork, artistFirst).primary}</h1>
+              {collectorLabels(artwork, artistFirst).secondary && <p className="text-base text-muted-foreground mt-0.5 break-words">{collectorLabels(artwork, artistFirst).secondary}</p>}
+              {artwork.artist_nationality && <p className="text-sm text-muted-foreground mt-1">{artwork.artist_nationality}</p>}
               {artwork.year && (
                 <p className="text-muted-foreground mt-1">{artwork.year}</p>
               )}

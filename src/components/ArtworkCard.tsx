@@ -5,10 +5,13 @@ import { Button } from "@/components/ui/button";
 import type { ArtworkDuplicateData } from "@/components/AddArtworkDialog";
 import { VerificationBadge } from "@/components/VerificationBadge";
 import { ImageLightbox } from "@/components/ImageLightbox";
+import { CollectorArtworkHeading } from "@/components/CollectorArtworkHeading";
 
 interface Artwork {
   id: string;
   title: string;
+  artist_name?: string | null;
+  artist_nationality?: string | null;
   artwork_type: string | null;
   medium: string | null;
   year: number | null;
@@ -34,7 +37,7 @@ import { useUnitPreference } from "@/hooks/useUnitPreference";
 
 import { useNavigate } from "react-router-dom";
 
-export const ArtworkCard = ({ artwork, onDuplicate }: { artwork: Artwork; onDuplicate?: (data: ArtworkDuplicateData) => void }) => {
+export const ArtworkCard = ({ artwork, onDuplicate, artistFirst = false }: { artwork: Artwork; onDuplicate?: (data: ArtworkDuplicateData) => void; artistFirst?: boolean }) => {
   const navigate = useNavigate();
   const { formatDims } = useUnitPreference();
   const dims = formatDims(artwork.height, artwork.width, artwork.depth) || artwork.dimensions;
@@ -136,7 +139,7 @@ export const ArtworkCard = ({ artwork, onDuplicate }: { artwork: Artwork; onDupl
         )}
       </div>
       <div className="flex items-start gap-2">
-        <h3 className="text-sm font-medium leading-tight flex-1">{artwork.title}</h3>
+        <CollectorArtworkHeading title={artwork.title} artistName={artwork.artist_name} nationality={artwork.artist_nationality} artistFirst={artistFirst} />
         <VerificationBadge status={artwork.verification_status} className="shrink-0 mt-0.5" />
       </div>
       <div className="flex items-center gap-2 mt-1 text-xs text-muted-foreground flex-wrap">

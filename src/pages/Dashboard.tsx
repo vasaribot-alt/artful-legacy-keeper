@@ -21,6 +21,8 @@ import { WebsiteReminder } from "@/components/WebsiteReminder";
 import { ArtistArtworkExport } from "@/components/ArtistArtworkExport";
 import { deleteSelectedArtworks } from "@/lib/bulkArtworkDelete";
 import { sortArtworksByYearDesc } from "@/lib/artworkOrder";
+import { readCollectorOrder, sortCollectorArtworks, type CollectorOrder } from "@/lib/collectorDisplay";
+import { CollectorArtworkHeading } from "@/components/CollectorArtworkHeading";
 import { startIdVerification } from "@/lib/startIdVerification";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -30,6 +32,8 @@ import type { User } from "@supabase/supabase-js";
 interface Artwork {
   id: string;
   title: string;
+  artist_name?: string | null;
+  artist_nationality?: string | null;
   artwork_type: string | null;
   medium: string | null;
   year: number | null;
@@ -54,6 +58,9 @@ interface Artwork {
 interface ArtworkWithImage {
   id: string;
   title: string;
+  artist_name?: string | null;
+  artist_nationality?: string | null;
+  created_at?: string;
   artwork_type: string | null;
   medium: string | null;
   year: number | null;
@@ -118,6 +125,10 @@ const Dashboard = () => {
   const [verificationFilter, setVerificationFilter] = useState<string>("all");
   const [imageFilter, setImageFilter] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState("");
+  const [collectorOrder, setCollectorOrder] = useState<CollectorOrder>("year");
+  useEffect(() => {
+    setCollectorOrder(user ? readCollectorOrder(user.id) : "year");
+  }, [user?.id]);
   const [activeRole, setActiveRole] = useState<"artist" | "collector" | "registrar">(
     ((["artist","collector"].includes(localStorage.getItem("activeRole") || "") ? localStorage.getItem("activeRole") : "artist") as "artist" | "collector" | "registrar")
   );
@@ -339,6 +350,9 @@ const Dashboard = () => {
           return {
             id: art.id,
             title: art.title,
+            artist_name: art.artist_name,
+            artist_nationality: art.artist_nationality,
+            created_at: art.created_at,
             artwork_type: art.artwork_type,
             medium: art.medium,
             year: art.year,
@@ -419,7 +433,8 @@ const Dashboard = () => {
   const matchesSearch = (a: Artwork) => {
     if (!searchLower) return true;
     return (a.title || "").toLowerCase().includes(searchLower)
-      || ((a as any).artist_name || "").toLowerCase().includes(searchLower)
+      || (a.artist_name || "").toLowerCase().includes(searchLower)
+      || (a.artist_nationality || "").toLowerCase().includes(searchLower)
       || (a.medium || "").toLowerCase().includes(searchLower)
       || (a.series || "").toLowerCase().includes(searchLower)
       || String(a.year || "").includes(searchLower);
@@ -427,7 +442,10 @@ const Dashboard = () => {
 
   const imagelessIds = new Set(galleryArtworks.filter(g => !g.imageUrl).map(g => g.id));
 
-  const filteredArtworks = artworks.filter(a => {
+  const orderedArtworks = activeRole === "collector" ? sortCollectorArtworks(artworks, collectorOrder) : artworks;
+  const orderedGalleryArtworks = activeRole === "collector" ? sortCollectorArtworks(galleryArtworks, collectorOrder) : galleryArtworks;
+  const artistFirst = activeRole === "collector" && collectorOrder === "artist";
+  const filteredArtworks = orderedArtworks.filter(a => {
     if (!matchesSearch(a)) return false;
     if (statusFilter !== "all" && (a.status || "available") !== statusFilter) return false;
     if (locationFilter !== "all") {
@@ -440,7 +458,7 @@ const Dashboard = () => {
     return true;
   });
 
-  const filteredGalleryArtworks = galleryArtworks.filter(a => {
+  const filteredGalleryArtworks = orderedGalleryArtworks.filter(a => {
     const full = artworks.find(aw => aw.id === a.id);
     if (!full) return true;
     if (!matchesSearch(full)) return false;
@@ -464,6 +482,23 @@ const Dashboard = () => {
       </ToggleGroupItem>
     </ToggleGroup>
   );
+
+  const collectorOrderControl = activeRole === "collector" ? (
+    <div className="flex items-center gap-2 mb-4">
+      <span className="text-xs text-muted-foreground">Order by</span>
+      <Select value={collectorOrder} onValueChange={(value: CollectorOrder) => {
+        setCollectorOrder(value);
+        localStorage.setItem(`collectorOrder:${user.id}`, value);
+      }}>
+        <SelectTrigger aria-label="Collection order" className="w-[180px] h-9"><SelectValue /></SelectTrigger>
+        <SelectContent>
+          <SelectItem value="artist">Artist name (A–Z)</SelectItem>
+          <SelectItem value="title">Artwork title (A–Z)</SelectItem>
+          <SelectItem value="year">Year (newest first)</SelectItem>
+        </SelectContent>
+      </Select>
+    </div>
+  ) : null;
 
   const backToTopButton = showBackToTop ? (
     <Button
@@ -537,6 +572,7 @@ const Dashboard = () => {
       )}
       {editMode ? (
         <div className="max-w-6xl mx-auto px-6 py-8">
+          {collectorOrderControl}
           {!idVerified && (
             <VerifyIdBanner onVerified={() => { setIdVerified(true); fetchProfile(); }} />
           )}
@@ -556,7 +592,7 @@ const Dashboard = () => {
               {filteredArtworks.length} artwork{filteredArtworks.length !== 1 ? "s" : ""}
               {(statusFilter !== "all" || locationFilter !== "all" || imageFilter !== "all" || searchQuery) && ` (filtered from ${artworks.length})`}
             </p>
-            <div className="flex items-center gap-2 ml-auto">
+            <div className="flex items-center gap-2 ml-auto flex-wrap">
               <Filter className="w-3.5 h-3.5 text-muted-foreground" />
               <Select value={statusFilter} onValueChange={setStatusFilter}>
                 <SelectTrigger className="h-8 w-[120px] text-xs">
@@ -631,7 +667,7 @@ const Dashboard = () => {
           ) : viewMode === "grid" ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
               {filteredArtworks.map((artwork) => (
-                <ArtworkCard key={artwork.id} artwork={artwork} onDuplicate={(data) => { setDuplicateData(data); setDialogOpen(true); }} />
+                <ArtworkCard key={artwork.id} artwork={artwork} artistFirst={artistFirst} onDuplicate={(data) => { setDuplicateData(data); setDialogOpen(true); }} />
               ))}
             </div>
           ) : (
@@ -662,6 +698,7 @@ const Dashboard = () => {
                   <ArtworkListItem
                     key={artwork.id}
                     artwork={artwork}
+                    artistFirst={artistFirst}
                     selectable
                     selected={selectedIds.has(artwork.id)}
                     onSelectChange={handleSelectChange}
@@ -674,6 +711,7 @@ const Dashboard = () => {
       ) : (
         /* Gallery presentation view */
         <div className="max-w-5xl mx-auto px-6 py-10">
+          {collectorOrderControl}
           <div className="mb-6 space-y-3">
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
@@ -689,7 +727,7 @@ const Dashboard = () => {
                 {filteredGalleryArtworks.length} artwork{filteredGalleryArtworks.length !== 1 ? "s" : ""}
                 {(statusFilter !== "all" || locationFilter !== "all" || imageFilter !== "all" || searchQuery) && ` (filtered from ${galleryArtworks.length})`}
               </p>
-              <div className="flex items-center gap-2 ml-auto">
+              <div className="flex items-center gap-2 ml-auto flex-wrap">
                 <Filter className="w-3.5 h-3.5 text-muted-foreground" />
                 <Select value={statusFilter} onValueChange={setStatusFilter}>
                   <SelectTrigger className="h-8 w-[120px] text-xs">
@@ -779,7 +817,7 @@ const Dashboard = () => {
                         </Button>
                       )}
                     </div>
-                    <h3 className="text-sm font-medium italic">{art.title}</h3>
+                    <CollectorArtworkHeading title={art.title} artistName={activeRole === "collector" ? art.artist_name : null} nationality={activeRole === "collector" ? art.artist_nationality : null} artistFirst={artistFirst} />
                     <div className="flex items-center gap-1.5 text-xs text-muted-foreground mt-0.5">
                       {art.year && <span>{art.year}</span>}
                       {art.year && art.medium && <span>·</span>}
@@ -797,8 +835,8 @@ const Dashboard = () => {
             </div>
           ) : (
             <div className="space-y-1">
-              {artworks.map((artwork) => (
-                <ArtworkListItem key={artwork.id} artwork={artwork} />
+              {filteredArtworks.map((artwork) => (
+                <ArtworkListItem key={artwork.id} artwork={artwork} artistFirst={artistFirst} />
               ))}
             </div>
           )}

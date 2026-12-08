@@ -38,6 +38,7 @@ import { format } from "date-fns";
 export interface ArtworkDuplicateData {
   title?: string;
   artistName?: string;
+  artistNationality?: string;
   artworkType?: string;
   medium?: string;
   year?: string;
@@ -91,6 +92,7 @@ export const AddArtworkDialog = ({ open, onOpenChange, onSuccess, userRole = "ar
   const isCollector = userRole === "collector";
   const [title, setTitle] = useState("");
   const [artistName, setArtistName] = useState("");
+  const [artistNationality, setArtistNationality] = useState("");
   const [exhibitionHistory, setExhibitionHistory] = useState("");
   const [selectedExhibitionIds, setSelectedExhibitionIds] = useState<string[]>([]);
   const [provenance, setProvenance] = useState("");
@@ -141,6 +143,7 @@ export const AddArtworkDialog = ({ open, onOpenChange, onSuccess, userRole = "ar
       if (initialData) {
         setTitle(initialData.title || "");
         setArtistName(initialData.artistName || "");
+        setArtistNationality(initialData.artistNationality || "");
         setArtworkType(initialData.artworkType || "");
         setMedium(initialData.medium || "");
         setYear(initialData.year || "");
@@ -241,7 +244,7 @@ export const AddArtworkDialog = ({ open, onOpenChange, onSuccess, userRole = "ar
   };
 
   const resetForm = () => {
-    setTitle(""); setArtistName(""); setExhibitionHistory(""); setProvenance(""); setArtworkType(""); setMedium(""); setYear(""); setDescription("");
+    setTitle(""); setArtistName(""); setArtistNationality(""); setExhibitionHistory(""); setProvenance(""); setArtworkType(""); setMedium(""); setYear(""); setDescription("");
     setIsUnique(true); setSeries(""); setSubCategory(""); setTimeBased({}); setSupport(""); setSelectedExhibitionIds([]);
     setSigned(""); setHeight(""); setWidth(""); setDepth(""); setStatus("available"); setBuyerName(""); setSoldDate(undefined);
     setWeight(""); setPrice(""); setCurrency("EUR"); setArtworkLocation("");
@@ -339,6 +342,7 @@ export const AddArtworkDialog = ({ open, onOpenChange, onSuccess, userRole = "ar
       exhibition_history: exhibitionHistory.trim() || null,
       provenance: provenance.trim() || null,
       artist_name: artistName.trim() || null,
+      artist_nationality: artistNationality.trim() || null,
       edition_number: editionNumber.trim() || null,
       role_context: activeRole,
       status,
@@ -469,9 +473,13 @@ export const AddArtworkDialog = ({ open, onOpenChange, onSuccess, userRole = "ar
           </div>
 
           {isCollector && (
-            <div>
+            <div className="space-y-3">
               <Label htmlFor="artistName">Artist name</Label>
-              <Input id="artistName" value={artistName} onChange={(e) => setArtistName(e.target.value)} placeholder="e.g. Henry Moore" className="mt-1.5" />
+              <Input id="artistName" value={artistName} onChange={(e) => setArtistName(e.target.value)} placeholder="e.g. Henry Moore" className="mt-1.5" autoComplete="off" />
+              <div>
+                <Label htmlFor="artistNationality">Artist nationality</Label>
+                <Input id="artistNationality" value={artistNationality} onChange={(e) => setArtistNationality(e.target.value)} placeholder="e.g. British, Danish-Icelandic" className="mt-1.5" autoComplete="off" />
+              </div>
             </div>
           )}
 

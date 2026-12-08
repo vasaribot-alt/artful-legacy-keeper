@@ -2,6 +2,7 @@ import { TimeBasedMediaFields } from "@/components/TimeBasedMediaFields";
 import { ArtworkImageDropzone } from "@/components/ArtworkImageDropzone";
 import { cleanTimeBasedDetails, isTimeBasedType, type TimeBasedDetails } from "@/lib/timeBasedMedia";
 import { sortArtworksByYearDesc } from "@/lib/artworkOrder";
+import { readCollectorOrder, sortCollectorArtworks } from "@/lib/collectorDisplay";
 import { useEffect, useState, useRef, useCallback } from "react";
 import { useSaveTracker, useUnsavedChangesWarning } from "@/components/StickySaveBar";
 import { useNavigate, useParams } from "react-router-dom";
@@ -122,6 +123,7 @@ const ArtworkDetail = () => {
   const [exhibitionHistory, setExhibitionHistory] = useState("");
   const [provenance, setProvenance] = useState("");
   const [artistName, setArtistName] = useState("");
+  const [artistNationality, setArtistNationality] = useState("");
   const [editionNumber, setEditionNumber] = useState("");
   const [status, setStatus] = useState("available");
   const [buyerName, setBuyerName] = useState("");
@@ -161,14 +163,14 @@ const ArtworkDetail = () => {
       const activeRole = localStorage.getItem("activeRole") || "artist";
       const { data } = await supabase
         .from("artworks")
-        .select("id, year, created_at")
+        .select("id, title, artist_name, year, created_at")
         .eq("owner_id", user.id)
         .eq("role_context", activeRole)
         .order("year", { ascending: false, nullsFirst: false })
         .order("created_at", { ascending: false })
         .order("id");
       if (!data) return;
-      const ordered = sortArtworksByYearDesc(data);
+      const ordered = activeRole === "collector" ? sortCollectorArtworks(data, readCollectorOrder(user.id)) : sortArtworksByYearDesc(data);
       const idx = ordered.findIndex((a) => a.id === id);
       setSiblingIds({
         prev: idx > 0 ? ordered[idx - 1].id : null,
@@ -216,7 +218,7 @@ const ArtworkDetail = () => {
       currency !== o.currency || artworkLocation !== o.artworkLocation ||
       editionCount !== o.editionCount || artistProofs !== o.artistProofs ||
       exhibitionHistory !== o.exhibitionHistory || provenance !== o.provenance ||
-      artistName !== o.artistName || editionNumber !== o.editionNumber ||
+      artistName !== o.artistName || artistNationality !== o.artistNationality || editionNumber !== o.editionNumber ||
       status !== o.status || buyerName !== o.buyerName ||
       (soldDate ? soldDate.toISOString() : "") !== o.soldDate ||
       selectedExhibitionIds.sort().join(",") !== o.selectedExhibitionIds ||
@@ -226,7 +228,7 @@ const ArtworkDetail = () => {
     setHasUnsavedChanges(changed);
   }, [title, artworkType, medium, year, description, isUnique, series, subCategory, timeBased, support,
     signed, height, width, depth, weight, price, currency, artworkLocation, editionCount,
-    artistProofs, exhibitionHistory, provenance, artistName, editionNumber, status, buyerName, soldDate,
+    artistProofs, exhibitionHistory, provenance, artistName, artistNationality, editionNumber, status, buyerName, soldDate,
     selectedExhibitionIds, selectedCatalogueIds, newImages, deletedImageIds, imagesReordered, newDocuments, deletedDocIds, loading]);
 
   const loadArtwork = async () => {
@@ -267,6 +269,7 @@ const ArtworkDetail = () => {
     setExhibitionHistory(data.exhibition_history || "");
     setProvenance(data.provenance || "");
     setArtistName(data.artist_name || "");
+    setArtistNationality(data.artist_nationality || "");
     setEditionNumber(data.edition_number || "");
     setStatus((data as any).status || "available");
     setBuyerName((data as any).buyer_name || "");
@@ -332,6 +335,7 @@ const ArtworkDetail = () => {
       artistProofs: data.artist_proofs ? String(data.artist_proofs) : "",
       exhibitionHistory: data.exhibition_history || "", provenance: data.provenance || "",
       artistName: data.artist_name || "", editionNumber: data.edition_number || "",
+      artistNationality: data.artist_nationality || "",
       status: (data as any).status || "available", buyerName: (data as any).buyer_name || "",
       soldDate: (data as any).sold_date ? new Date((data as any).sold_date).toISOString() : "",
       selectedExhibitionIds: exhLinks ? exhLinks.map((l: any) => l.cv_entry_id).sort().join(",") : "",
@@ -429,6 +433,7 @@ const ArtworkDetail = () => {
       exhibition_history: exhibitionHistory.trim() || null,
       provenance: provenance.trim() || null,
       artist_name: artistName.trim() || null,
+      artist_nationality: artistNationality.trim() || null,
       edition_number: editionNumber.trim() || null,
       status,
       buyer_name: status === "sold" ? (buyerName.trim() || null) : null,
@@ -592,7 +597,7 @@ const ArtworkDetail = () => {
   const { state: saveState, dirty, markSaved, resetBaseline } = useSaveTracker(
     [title, artworkType, medium, year, description, isUnique, series, subCategory, timeBased, support,
      signed, height, width, depth, weight, price, currency, artworkLocation, editionCount,
-     artistProofs, exhibitionHistory, provenance, artistName, editionNumber, status,
+     artistProofs, exhibitionHistory, provenance, artistName, artistNationality, editionNumber, status,
      buyerName, soldDate, selectedExhibitionIds, selectedCatalogueIds,
      newImages.length, deletedImageIds, imagesReordered, newDocuments.length, deletedDocIds],
     saving,
@@ -767,10 +772,13 @@ const ArtworkDetail = () => {
         </div>
 
         {localStorage.getItem("activeRole") === "collector" && (
-          <div>
+          <div className="space-y-3">
             <Label htmlFor="artistName">Artist name <span className="text-muted-foreground font-normal">(recommended)</span></Label>
             <Input id="artistName" value={artistName} onChange={(e) => setArtistName(e.target.value)} placeholder="e.g. Henry Moore" className="mt-1.5" autoComplete="off" />
-            <p className="text-[11px] text-muted-foreground mt-1">Shown as the "Artist" column in collection exports.</p>
+            <div>
+              <Label htmlFor="artistNationality">Artist nationality</Label>
+              <Input id="artistNationality" value={artistNationality} onChange={(e) => setArtistNationality(e.target.value)} placeholder="e.g. British, Danish-Icelandic" className="mt-1.5" autoComplete="off" />
+            </div>
           </div>
         )}
 

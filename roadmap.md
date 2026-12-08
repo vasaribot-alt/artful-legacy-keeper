@@ -1,7 +1,7 @@
 ## Collector artist-led display (2026-12-08)
-- [ ] Add collector ordering by artist, title or newest year, highlighting the artist when selected across grid/list and artwork viewing.
-- [ ] Add optional artist nationality to collector add/edit forms and displays; verify saving and reading back.
-- [ ] Test ordering, owner-separated preferences and signed-in flow; save changes.
+- [x] Add collector ordering by artist, title or newest year, highlighting the artist when selected across grid/list and artwork viewing; saved per owner in this browser.
+- [x] Add optional artist nationality to collector add/edit forms and displays; saved and reloaded through a temporary collector account.
+- [x] Ten targeted tests passed; signed-in add/edit, grid/list ordering, preference reload and phone display checked; sample records removed. Changes await publishing.
 
 ## Artwork photo drops and year order (2026-12-02)
 - [x] Add multiple-image drag-and-drop to the add-artwork and edit-artwork photo controls while retaining browsing and camera capture.
