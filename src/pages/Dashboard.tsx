@@ -807,13 +807,14 @@ const Dashboard = () => {
                           className="absolute top-2 right-2 z-20 h-9 w-9 border border-background/90 bg-foreground text-background shadow-md hover:bg-foreground/90"
                           onClick={(e) => {
                             e.stopPropagation();
+                            if (activeRole === "collector") { navigate(`/artwork/${fullArtwork.id}`); return; }
                             setDuplicateData(createDuplicateData(fullArtwork));
                             setDialogOpen(true);
                           }}
-                          aria-label="Duplicate artwork"
-                          title="Duplicate artwork"
+                          aria-label={activeRole === "collector" ? "Edit artwork" : "Duplicate artwork"}
+                          title={activeRole === "collector" ? "Edit artwork" : "Duplicate artwork"}
                         >
-                          <Copy className="h-4 w-4" />
+                          {activeRole === "collector" ? <Pencil className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
                         </Button>
                       )}
                     </div>
