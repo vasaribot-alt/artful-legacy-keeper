@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { Copy, Expand } from "lucide-react";
+import { Copy, Expand, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { ArtworkDuplicateData } from "@/components/AddArtworkDialog";
 import { VerificationBadge } from "@/components/VerificationBadge";
@@ -37,7 +37,7 @@ import { useUnitPreference } from "@/hooks/useUnitPreference";
 
 import { useNavigate } from "react-router-dom";
 
-export const ArtworkCard = ({ artwork, onDuplicate, artistFirst = false }: { artwork: Artwork; onDuplicate?: (data: ArtworkDuplicateData) => void; artistFirst?: boolean }) => {
+export const ArtworkCard = ({ artwork, onDuplicate, artistFirst = false, showEdit = false }: { artwork: Artwork; showEdit?: boolean; onDuplicate?: (data: ArtworkDuplicateData) => void; artistFirst?: boolean }) => {
   const navigate = useNavigate();
   const { formatDims } = useUnitPreference();
   const dims = formatDims(artwork.height, artwork.width, artwork.depth) || artwork.dimensions;
@@ -125,7 +125,19 @@ export const ArtworkCard = ({ artwork, onDuplicate, artistFirst = false }: { art
             +{imageCount - 1}
           </span>
         )}
-        {onDuplicate && (
+        {showEdit && (
+          <Button
+            variant="default"
+            size="icon"
+            className="absolute top-2 right-2 z-20 h-9 w-9 border border-background/90 bg-foreground text-background shadow-md hover:bg-foreground/90"
+            onClick={(e) => { e.stopPropagation(); navigate(`/artwork/${artwork.id}`); }}
+            aria-label="Edit artwork"
+            title="Edit artwork"
+          >
+            <Pencil className="h-4 w-4" />
+          </Button>
+        )}
+        {!showEdit && onDuplicate && (
           <Button
             variant="default"
             size="icon"

@@ -667,7 +667,7 @@ const Dashboard = () => {
           ) : viewMode === "grid" ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
               {filteredArtworks.map((artwork) => (
-                <ArtworkCard key={artwork.id} artwork={artwork} artistFirst={artistFirst} onDuplicate={(data) => { setDuplicateData(data); setDialogOpen(true); }} />
+                <ArtworkCard key={artwork.id} artwork={artwork} artistFirst={artistFirst} showEdit={activeRole === "collector"} onDuplicate={(data) => { setDuplicateData(data); setDialogOpen(true); }} />
               ))}
             </div>
           ) : (
