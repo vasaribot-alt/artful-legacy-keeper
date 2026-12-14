@@ -23,3 +23,5 @@
 - Generate the sitemap before dev/build from the public route list and anonymous directory reads, including enabled artist-site sections only and no invented lastmod; this keeps discovery aligned with publication without exposing private workspaces.
 - Resolve ambassador website links from the public website directory using unique exact-name matches only; this avoids exposing private settings or guessing a person's website.
 - Keep collector ordering and label priority in the shared collector display utility, with browser preferences keyed by owner; artist-first ordering must remain consistent across collection views and previous/next navigation without changing artist catalogue order.
+
+- Lazy-load every route page in src/App.tsx except Index, inside one Suspense; keeps the first load small for LCP.

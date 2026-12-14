@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { HelmetProvider } from "react-helmet-async";
 import { RoutePageHead } from "@/components/PublicPageHead";
@@ -7,96 +8,96 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import Index from "./pages/Index";
-import Unsubscribe from "./pages/Unsubscribe";
-import TrackedLinkRedirect from "./pages/TrackedLinkRedirect";
+const Unsubscribe = lazy(() => import("./pages/Unsubscribe"));
+const TrackedLinkRedirect = lazy(() => import("./pages/TrackedLinkRedirect"));
 
-import Login from "./pages/Login";
-import Register from "./pages/Register";
-import ForgotPassword from "./pages/ForgotPassword";
-import ResetPassword from "./pages/ResetPassword";
-import Dashboard from "./pages/Dashboard";
-import ArtworkDetail from "./pages/ArtworkDetail";
-import ArtworkView from "./pages/ArtworkView";
-import ArtistProfile from "./pages/ArtistProfile";
-import ArtistProfileView from "./pages/ArtistProfileView";
-import ArtistCvView from "./pages/ArtistCvView";
-import CvEdit from "./pages/CvEdit";
-import ArtworksGalleryView from "./pages/ArtworksGalleryView";
-import Exhibitions from "./pages/Exhibitions";
-import ExhibitionsView from "./pages/ExhibitionsView";
-import Provenance from "./pages/Provenance";
-import Series from "./pages/Series";
-import Portfolios from "./pages/Portfolios";
-import PortfolioDetail from "./pages/PortfolioDetail";
-import PortfolioShared from "./pages/PortfolioShared";
-import Catalogues from "./pages/Catalogues";
-import Sketchbooks from "./pages/Sketchbooks";
-import ArchivalDocuments from "./pages/ArchivalDocuments";
-import PublicDocumentArchive from "./pages/PublicDocumentArchive";
-import FoundingArtists from "./pages/FoundingArtists";
-import PublicArtistProfile from "./pages/PublicArtistProfile";
-import FoundationDashboard from "./pages/FoundationDashboard";
-import FoundationPitch from "./pages/FoundationPitch";
-import Donors from "./pages/Donors";
-import GalleryOutreach from "./pages/GalleryOutreach";
-import GalleryWorkspace from "./pages/GalleryWorkspace";
-import InstitutionWorkspace from "./pages/InstitutionWorkspace";
-import FoundationDocuments from "./pages/FoundationDocuments";
-import SharedDocument from "./pages/SharedDocument";
-import RegistrarDashboard from "./pages/RegistrarDashboard";
-import RegistrarClientView from "./pages/RegistrarClientView";
-import Inventory from "./pages/Inventory";
-import Files from "./pages/Files";
-import Correspondence from "./pages/Correspondence";
-import ArtistResearch from "./pages/ArtistResearch";
+const Login = lazy(() => import("./pages/Login"));
+const Register = lazy(() => import("./pages/Register"));
+const ForgotPassword = lazy(() => import("./pages/ForgotPassword"));
+const ResetPassword = lazy(() => import("./pages/ResetPassword"));
+const Dashboard = lazy(() => import("./pages/Dashboard"));
+const ArtworkDetail = lazy(() => import("./pages/ArtworkDetail"));
+const ArtworkView = lazy(() => import("./pages/ArtworkView"));
+const ArtistProfile = lazy(() => import("./pages/ArtistProfile"));
+const ArtistProfileView = lazy(() => import("./pages/ArtistProfileView"));
+const ArtistCvView = lazy(() => import("./pages/ArtistCvView"));
+const CvEdit = lazy(() => import("./pages/CvEdit"));
+const ArtworksGalleryView = lazy(() => import("./pages/ArtworksGalleryView"));
+const Exhibitions = lazy(() => import("./pages/Exhibitions"));
+const ExhibitionsView = lazy(() => import("./pages/ExhibitionsView"));
+const Provenance = lazy(() => import("./pages/Provenance"));
+const Series = lazy(() => import("./pages/Series"));
+const Portfolios = lazy(() => import("./pages/Portfolios"));
+const PortfolioDetail = lazy(() => import("./pages/PortfolioDetail"));
+const PortfolioShared = lazy(() => import("./pages/PortfolioShared"));
+const Catalogues = lazy(() => import("./pages/Catalogues"));
+const Sketchbooks = lazy(() => import("./pages/Sketchbooks"));
+const ArchivalDocuments = lazy(() => import("./pages/ArchivalDocuments"));
+const PublicDocumentArchive = lazy(() => import("./pages/PublicDocumentArchive"));
+const FoundingArtists = lazy(() => import("./pages/FoundingArtists"));
+const PublicArtistProfile = lazy(() => import("./pages/PublicArtistProfile"));
+const FoundationDashboard = lazy(() => import("./pages/FoundationDashboard"));
+const FoundationPitch = lazy(() => import("./pages/FoundationPitch"));
+const Donors = lazy(() => import("./pages/Donors"));
+const GalleryOutreach = lazy(() => import("./pages/GalleryOutreach"));
+const GalleryWorkspace = lazy(() => import("./pages/GalleryWorkspace"));
+const InstitutionWorkspace = lazy(() => import("./pages/InstitutionWorkspace"));
+const FoundationDocuments = lazy(() => import("./pages/FoundationDocuments"));
+const SharedDocument = lazy(() => import("./pages/SharedDocument"));
+const RegistrarDashboard = lazy(() => import("./pages/RegistrarDashboard"));
+const RegistrarClientView = lazy(() => import("./pages/RegistrarClientView"));
+const Inventory = lazy(() => import("./pages/Inventory"));
+const Files = lazy(() => import("./pages/Files"));
+const Correspondence = lazy(() => import("./pages/Correspondence"));
+const ArtistResearch = lazy(() => import("./pages/ArtistResearch"));
 
-import StorageTiers from "./pages/StorageTiers";
-import Donate from "./pages/Donate";
-import Support from "./pages/Support";
-import InvitationDownloads from "./pages/InvitationDownloads";
-import PartnerJoin from "./pages/PartnerJoin";
-import PartnerDashboard from "./pages/PartnerDashboard";
-import FoundationPartners from "./pages/FoundationPartners";
-import FoundationLinkedIn from "./pages/FoundationLinkedIn";
-import DonateThanks from "./pages/DonateThanks";
-import CollectorAccess from "./pages/CollectorAccess";
-import Capture from "./pages/Capture";
-import CrSubmit from "./pages/CrSubmit";
-import CrStatus from "./pages/CrStatus";
-import CrDirectory from "./pages/CrDirectory";
-import CrArtistProfile from "./pages/CrArtistProfile";
-import CrProfileEditor from "./pages/CrProfileEditor";
-import InviteFriends from "./pages/InviteFriends";
-import FoundingSupporter from "./pages/FoundingSupporter";
-import AllianceCurators from "./pages/AllianceCurators";
-import FoundingSupporterAdmin from "./pages/FoundingSupporterAdmin";
-import ApplyForInvitation from "./pages/ApplyForInvitation";
-import InvitationRequests from "./pages/InvitationRequests";
-import FundraisingDashboard from "./pages/FundraisingDashboard";
-import AllianceAdmin from "./pages/AllianceAdmin";
-import AllianceOutreach from "./pages/AllianceOutreach";
-import EmailLog from "./pages/EmailLog";
-import RegistrarsDirectory from "./pages/RegistrarsDirectory";
-import RegistrarProfile from "./pages/RegistrarProfile";
-import RegistrarPresentation from "./pages/RegistrarPresentation";
-import RegistrarApply from "./pages/RegistrarApply";
-import FoundationRegistrars from "./pages/FoundationRegistrars";
-import OrphanArtworks from "./pages/OrphanArtworks";
-import FoundationEstates from "./pages/FoundationEstates";
-import About from "./pages/About";
-import FAQ from "./pages/FAQ";
-import Contact from "./pages/Contact";
-import WhyGarfMatters from "./pages/WhyGarfMatters";
-import Terms from "./pages/Terms";
-import StatementOfSupport from "./pages/StatementOfSupport";
-import StatementSignatories from "./pages/StatementSignatories";
-import Tutorials from "./pages/Tutorials";
-import News from "./pages/News";
-import MyWebsite from "./pages/MyWebsite";
-import ArtistSite from "./pages/ArtistSite";
+const StorageTiers = lazy(() => import("./pages/StorageTiers"));
+const Donate = lazy(() => import("./pages/Donate"));
+const Support = lazy(() => import("./pages/Support"));
+const InvitationDownloads = lazy(() => import("./pages/InvitationDownloads"));
+const PartnerJoin = lazy(() => import("./pages/PartnerJoin"));
+const PartnerDashboard = lazy(() => import("./pages/PartnerDashboard"));
+const FoundationPartners = lazy(() => import("./pages/FoundationPartners"));
+const FoundationLinkedIn = lazy(() => import("./pages/FoundationLinkedIn"));
+const DonateThanks = lazy(() => import("./pages/DonateThanks"));
+const CollectorAccess = lazy(() => import("./pages/CollectorAccess"));
+const Capture = lazy(() => import("./pages/Capture"));
+const CrSubmit = lazy(() => import("./pages/CrSubmit"));
+const CrStatus = lazy(() => import("./pages/CrStatus"));
+const CrDirectory = lazy(() => import("./pages/CrDirectory"));
+const CrArtistProfile = lazy(() => import("./pages/CrArtistProfile"));
+const CrProfileEditor = lazy(() => import("./pages/CrProfileEditor"));
+const InviteFriends = lazy(() => import("./pages/InviteFriends"));
+const FoundingSupporter = lazy(() => import("./pages/FoundingSupporter"));
+const AllianceCurators = lazy(() => import("./pages/AllianceCurators"));
+const FoundingSupporterAdmin = lazy(() => import("./pages/FoundingSupporterAdmin"));
+const ApplyForInvitation = lazy(() => import("./pages/ApplyForInvitation"));
+const InvitationRequests = lazy(() => import("./pages/InvitationRequests"));
+const FundraisingDashboard = lazy(() => import("./pages/FundraisingDashboard"));
+const AllianceAdmin = lazy(() => import("./pages/AllianceAdmin"));
+const AllianceOutreach = lazy(() => import("./pages/AllianceOutreach"));
+const EmailLog = lazy(() => import("./pages/EmailLog"));
+const RegistrarsDirectory = lazy(() => import("./pages/RegistrarsDirectory"));
+const RegistrarProfile = lazy(() => import("./pages/RegistrarProfile"));
+const RegistrarPresentation = lazy(() => import("./pages/RegistrarPresentation"));
+const RegistrarApply = lazy(() => import("./pages/RegistrarApply"));
+const FoundationRegistrars = lazy(() => import("./pages/FoundationRegistrars"));
+const OrphanArtworks = lazy(() => import("./pages/OrphanArtworks"));
+const FoundationEstates = lazy(() => import("./pages/FoundationEstates"));
+const About = lazy(() => import("./pages/About"));
+const FAQ = lazy(() => import("./pages/FAQ"));
+const Contact = lazy(() => import("./pages/Contact"));
+const WhyGarfMatters = lazy(() => import("./pages/WhyGarfMatters"));
+const Terms = lazy(() => import("./pages/Terms"));
+const StatementOfSupport = lazy(() => import("./pages/StatementOfSupport"));
+const StatementSignatories = lazy(() => import("./pages/StatementSignatories"));
+const Tutorials = lazy(() => import("./pages/Tutorials"));
+const News = lazy(() => import("./pages/News"));
+const MyWebsite = lazy(() => import("./pages/MyWebsite"));
+const ArtistSite = lazy(() => import("./pages/ArtistSite"));
 import { CustomDomainSite } from "./components/CustomDomainSite";
 
-import NotFound from "./pages/NotFound";
+const NotFound = lazy(() => import("./pages/NotFound"));
 
 const queryClient = new QueryClient();
 
@@ -111,6 +112,7 @@ const App = () => (
       <Router>
         <RoutePageHead />
         <CustomDomainSite />
+        <Suspense fallback={<div className="min-h-screen" />}>
         <Routes>
           <Route path="/" element={<Index />} />
           <Route path="/about" element={<About />} />
@@ -207,6 +209,7 @@ const App = () => (
           <Route path="/foundation/partners" element={<FoundationPartners />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
+        </Suspense>
       </Router>
     </TooltipProvider>
   </QueryClientProvider>
