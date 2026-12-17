@@ -1,6 +1,7 @@
 import { Link, useLocation } from "react-router-dom";
 import { ExternalLink, Menu } from "lucide-react";
 import GarfLogo from "@/components/GarfLogo";
+import PublicTranslateMenu from "@/components/PublicTranslateMenu";
 import { InstagramLink } from "@/components/SocialLinks";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetClose, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
@@ -34,10 +35,12 @@ const PublicHeader = () => {
             GARF-CR <ExternalLink className="h-3 w-3" />
           </a>
           <InstagramLink />
+          <PublicTranslateMenu />
           <Link to="/login" className={linkClass("/login")}>Sign In</Link>
           <Button asChild size="sm"><Link to="/register">Get Started</Link></Button>
         </div>
-        <div className="ml-auto min-[1400px]:hidden">
+        <div className="ml-auto flex items-center gap-1 min-[1400px]:hidden">
+          <PublicTranslateMenu />
           <Sheet>
             <SheetTrigger asChild>
               <Button variant="ghost" size="icon" aria-label="Open menu" title="Open menu"><Menu className="h-5 w-5" /></Button>
