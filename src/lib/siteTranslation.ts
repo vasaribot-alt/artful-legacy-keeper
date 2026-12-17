@@ -4,6 +4,7 @@
 // and the widget script is loaded only when a language has been chosen.
 
 export const translationLanguages = [
+  { code: "nl", label: "Nederlands", english: "Dutch" },
   { code: "no", label: "Norsk", english: "Norwegian" },
   { code: "sv", label: "Svenska", english: "Swedish" },
   { code: "da", label: "Dansk", english: "Danish" },
