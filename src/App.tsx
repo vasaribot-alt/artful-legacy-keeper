@@ -96,6 +96,7 @@ const News = lazy(() => import("./pages/News"));
 const MyWebsite = lazy(() => import("./pages/MyWebsite"));
 const ArtistSite = lazy(() => import("./pages/ArtistSite"));
 import { CustomDomainSite } from "./components/CustomDomainSite";
+import TranslationNotice from "./components/TranslationNotice";
 
 const NotFound = lazy(() => import("./pages/NotFound"));
 
@@ -112,6 +113,7 @@ const App = () => (
       <Router>
         <RoutePageHead />
         <CustomDomainSite />
+        <TranslationNotice />
         <Suspense fallback={<div className="min-h-screen" />}>
         <Routes>
           <Route path="/" element={<Index />} />
