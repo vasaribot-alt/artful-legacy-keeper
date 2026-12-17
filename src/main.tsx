@@ -2,6 +2,9 @@ import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
 import "./index.css";
 import { supabase } from "@/integrations/supabase/client";
+import { initSiteTranslation } from "@/lib/siteTranslation";
+
+initSiteTranslation();
 
 // The chosen workspace role is remembered per account, never shared between
 // accounts on the same browser: when a different person signs in, reset it.

@@ -25,3 +25,4 @@
 - Keep collector ordering and label priority in the shared collector display utility, with browser preferences keyed by owner; artist-first ordering must remain consistent across collection views and previous/next navigation without changing artist catalogue order.
 
 - Lazy-load every route page in src/App.tsx except Index, inside one Suspense; keeps the first load small for LCP.
+- Public translation runs in place through the on-demand Google Translate widget in src/lib/siteTranslation.ts (cookie-driven, `?lang=xx` links, full page loads while active); the translate.goog proxy cannot load the app's module scripts and renders blank.

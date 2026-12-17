@@ -121,3 +121,13 @@
 .prose-email strong { @apply font-semibold; }
 .prose-email a { @apply underline; }
 .prose-email hr { @apply my-4 border-border; }
+
+/* Google Translate: hide its top bar and keep the page in place. */
+.goog-te-banner-frame,
+iframe.skiptranslate,
+body > .skiptranslate {
+  display: none !important;
+}
+body {
+  top: 0 !important;
+}

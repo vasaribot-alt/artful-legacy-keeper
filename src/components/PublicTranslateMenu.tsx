@@ -1,5 +1,4 @@
-import { Languages } from "lucide-react";
-import { useLocation } from "react-router-dom";
+import { Check, Languages } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -9,34 +8,10 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-
-const PUBLIC_SITE_ORIGIN = "https://globalartistregistry.org";
-
-const languages = [
-  { code: "no", label: "Norsk", english: "Norwegian" },
-  { code: "sv", label: "Svenska", english: "Swedish" },
-  { code: "da", label: "Dansk", english: "Danish" },
-  { code: "fi", label: "Suomi", english: "Finnish" },
-  { code: "is", label: "Íslenska", english: "Icelandic" },
-  { code: "es", label: "Español", english: "Spanish" },
-  { code: "fr", label: "Français", english: "French" },
-  { code: "de", label: "Deutsch", english: "German" },
-  { code: "it", label: "Italiano", english: "Italian" },
-  { code: "pl", label: "Polski", english: "Polish" },
-  { code: "ar", label: "العربية", english: "Arabic" },
-];
+import { getActiveTranslation, setTranslation, translationLanguages } from "@/lib/siteTranslation";
 
 const PublicTranslateMenu = () => {
-  const { pathname, search, hash } = useLocation();
-  const pageUrl = new URL(`${pathname}${search}${hash}`, PUBLIC_SITE_ORIGIN).toString();
-
-  const translationUrl = (languageCode: string) => {
-    const url = new URL("https://translate.google.com/translate");
-    url.searchParams.set("sl", "en");
-    url.searchParams.set("tl", languageCode);
-    url.searchParams.set("u", pageUrl);
-    return url.toString();
-  };
+  const active = getActiveTranslation();
 
   return (
     <DropdownMenu>
@@ -44,7 +19,8 @@ const PublicTranslateMenu = () => {
         <Button
           variant="ghost"
           size="sm"
-          className="gap-1.5 px-2 text-muted-foreground hover:text-foreground"
+          className="notranslate gap-1.5 px-2 text-muted-foreground hover:text-foreground"
+          translate="no"
           aria-label="Translate this page"
           title="Translate this page"
         >
@@ -52,26 +28,31 @@ const PublicTranslateMenu = () => {
           <span>Translate</span>
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" sideOffset={8} className="max-h-[70vh] overflow-y-auto">
+      <DropdownMenuContent align="end" sideOffset={8} translate="no" className="notranslate max-h-[70vh] overflow-y-auto">
         <DropdownMenuLabel>Translate this page</DropdownMenuLabel>
         <DropdownMenuSeparator />
-        {languages.map(({ code, label, english }) => (
-          <DropdownMenuItem key={code} asChild className="cursor-pointer">
-            <a
-              href={translationUrl(code)}
-              target="_blank"
-              rel="noopener noreferrer nofollow"
-              aria-label={`Translate this page into ${english}`}
-              className="flex items-center justify-between gap-6"
-            >
-              <span lang={code}>{label}</span>
-              <span className="text-xs text-muted-foreground">{english}</span>
-            </a>
+        <DropdownMenuItem className="cursor-pointer justify-between gap-6" onSelect={() => setTranslation(null)}>
+          <span>English</span>
+          <span className="flex items-center gap-1 text-xs text-muted-foreground">
+            Original {!active && <Check className="h-3 w-3" />}
+          </span>
+        </DropdownMenuItem>
+        {translationLanguages.map(({ code, label, english }) => (
+          <DropdownMenuItem
+            key={code}
+            className="cursor-pointer justify-between gap-6"
+            aria-label={`Translate this page into ${english}`}
+            onSelect={() => setTranslation(code)}
+          >
+            <span lang={code}>{label}</span>
+            <span className="flex items-center gap-1 text-xs text-muted-foreground">
+              {english} {active === code && <Check className="h-3 w-3" />}
+            </span>
           </DropdownMenuItem>
         ))}
         <DropdownMenuSeparator />
         <p className="max-w-56 px-2 py-1.5 text-xs leading-relaxed text-muted-foreground">
-          Opens Google Translate in a new tab.
+          Automatic translation by Google Translate.
         </p>
       </DropdownMenuContent>
     </DropdownMenu>
