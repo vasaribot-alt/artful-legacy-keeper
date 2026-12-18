@@ -493,7 +493,7 @@ const Index = () => {
             <div>KvK 42024490</div>
             <div>Stichting under Dutch law</div>
             <div className="mt-2">
-              <Link to="/why-garf-matters" className="hover:text-foreground">Why GARF matters</Link>
+              <a href="/GARF_Why_GARF_Matters.pdf" target="_blank" rel="noopener noreferrer" className="hover:text-foreground">Why GARF matters</a>
             </div>
             <div className="mt-2">
               <Link to="/terms" className="hover:text-foreground">User Agreement</Link>
