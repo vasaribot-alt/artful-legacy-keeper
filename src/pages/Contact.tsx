@@ -289,7 +289,7 @@ const Contact = () => {
 
       <footer className="py-10 px-6 border-t border-border text-xs text-muted-foreground">
         <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-2">
-          <span>© 2026 Global Artist Registry Foundation</span>
+          <span>© 2026 <span className="notranslate" translate="no">Global Artist Registry Foundation</span></span>
           <span>100-Year Preservation Plan</span>
         </div>
       </footer>

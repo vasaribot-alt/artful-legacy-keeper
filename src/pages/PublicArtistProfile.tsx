@@ -770,7 +770,7 @@ const PublicArtistProfile = () => {
           <footer className="py-8 px-6 border-t border-border">
             <div className="max-w-5xl mx-auto flex items-center justify-between text-sm text-muted-foreground">
               <Link to="/" className="hover:text-foreground transition-colors">
-                © 2026 Global Artist Registry Foundation
+                © 2026 <span className="notranslate" translate="no">Global Artist Registry Foundation</span>
               </Link>
               <Link to="/founding-artists" className="hover:text-foreground transition-colors">
                 Artist Legacy Protection

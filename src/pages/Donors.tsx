@@ -186,7 +186,7 @@ const Donors = () => {
       {/* Footer */}
       <footer className="py-10 px-6 border-t border-border">
         <div className="max-w-5xl mx-auto flex items-center justify-between text-sm text-muted-foreground">
-          <span>© 2026 Global Artist Registry Foundation</span>
+          <span>© 2026 <span className="notranslate" translate="no">Global Artist Registry Foundation</span></span>
           <div className="flex items-center gap-6">
             <Link to="/" className="hover:text-foreground transition-colors">Home</Link>
           </div>

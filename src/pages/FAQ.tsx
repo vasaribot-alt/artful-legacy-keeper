@@ -361,7 +361,7 @@ export default function FAQ() {
       <footer className="py-12 px-6 border-t border-border">
         <div className="max-w-6xl mx-auto grid gap-8 md:grid-cols-3 text-sm text-muted-foreground">
           <div>
-            <div className="font-medium text-foreground mb-2">Global Artist Registry Foundation</div>
+            <div className="font-medium text-foreground mb-2"><span className="notranslate" translate="no">Global Artist Registry Foundation</span></div>
             <div>Jan Pieterszoon Coenstraat 7</div>
             <div>2595 WP 's-Gravenhage</div>
             <div>The Hague, Netherlands</div>
