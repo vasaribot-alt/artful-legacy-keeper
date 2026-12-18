@@ -11,6 +11,7 @@ export const translationLanguages = [
   { code: "fi", label: "Suomi", english: "Finnish" },
   { code: "is", label: "Íslenska", english: "Icelandic" },
   { code: "es", label: "Español", english: "Spanish" },
+  { code: "ca", label: "Català", english: "Catalan" },
   { code: "fr", label: "Français", english: "French" },
   { code: "de", label: "Deutsch", english: "German" },
   { code: "it", label: "Italiano", english: "Italian" },
