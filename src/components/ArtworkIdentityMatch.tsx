@@ -7,7 +7,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { artworkNumber, formatArtworkNumber, type ArtworkIdentity } from "@/lib/artworkIdentity";
 import { toast } from "sonner";
-import { ShieldCheck } from "lucide-react";
+import { ShieldCheck, Sparkles } from "lucide-react";
+import { resolveImageUrl } from "@/lib/uploadOptimizedImage";
 
 export function ArtworkIdentityNumber({ work }: { work: ArtworkIdentity }) {
   return <span className="inline-flex flex-wrap items-center gap-2">
@@ -116,6 +117,14 @@ export function ArtistArtworkIdentityInbox({ userId }: { userId: string }) {
 }
 
 
+interface PhotoSuggestion { artwork_id: string; title: string | null; year: number | null; series: string | null; global_artwork_id: number | null; image_url: string | null; confidence: number; reason: string }
+
+/** Text typed by the artist, made safe to place inside a quoted filter value. */
+export function catalogueSearchFilter(search: string): string | null {
+  const term = search.replace(/[%_"\\]/g, "").trim();
+  return term ? `title.ilike."%${term}%",series.ilike."%${term}%"` : null;
+}
+
 type IdentityRequest = import("@/integrations/supabase/types").Database["public"]["Tables"]["artwork_identity_requests"]["Row"];
 
 function ArtistVerificationReview({ request, userId }: { request: IdentityRequest; userId: string }) {
@@ -128,9 +137,11 @@ function ArtistVerificationReview({ request, userId }: { request: IdentityReques
   const catalogue = useInfiniteQuery({
     queryKey: ["identity-catalogue", userId, search], initialPageParam: 0,
     queryFn: async ({ pageParam }) => {
-      const { data, error } = await supabase.from("artworks").select("id,title,year,global_artwork_id")
-        .eq("owner_id", userId).eq("role_context", "artist").ilike("title", `%${search.replace(/[%,_]/g, "")}%`)
-        .order("created_at", { ascending: false }).order("id").range(pageParam, pageParam + 19);
+      let query = supabase.from("artworks").select("id,title,year,series,global_artwork_id,artwork_images(storage_path,web_storage_path,display_order)")
+        .eq("owner_id", userId).eq("role_context", "artist");
+      const filter = catalogueSearchFilter(search);
+      if (filter) query = query.or(filter);
+      const { data, error } = await query.order("created_at", { ascending: false }).order("id").range(pageParam, pageParam + 19);
       if (error) throw error;
       return data;
     },
@@ -156,6 +167,18 @@ function ArtistVerificationReview({ request, userId }: { request: IdentityReques
     },
     onError: (e: Error) => toast.error(e.message),
   });
+  const suggest = useMutation({
+    mutationFn: async () => {
+      const { data, error } = await supabase.functions.invoke("suggest-identity-match", { body: { request_id: request.id } });
+      if (error) {
+        const body = await (error as { context?: Response }).context?.json?.().catch(() => null);
+        throw new Error(typeof body?.error === "string" ? body.error : "Could not compare the photograph. You can still search your catalogue.");
+      }
+      return (data?.suggestions || []) as PhotoSuggestion[];
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  const pick = (id: string) => { setSelected(id); setAdding(false); };
   const imagePath = details.image_web_path || details.image_path;
   const image = imagePath ? supabase.storage.from(details.image_web_path ? "artwork-images-web" : "artwork-images").getPublicUrl(String(imagePath)).data.publicUrl : null;
   return <article className="border-t border-border pt-4 space-y-3" aria-label={`Verify ${details.title || "Untitled"}`}>
@@ -170,13 +193,32 @@ function ArtistVerificationReview({ request, userId }: { request: IdentityReques
         {!image && <p className="text-xs text-muted-foreground">No unprotected photograph was shared.</p>}
       </div>
     </div>
+    {image && <div className="space-y-2">
+      <Button variant="outline" disabled={suggest.isPending} onClick={() => suggest.mutate()}><Sparkles aria-hidden="true" className="w-4 h-4 mr-2" />{suggest.isPending ? "Comparing with your catalogue…" : "Suggest matches from the photograph"}</Button>
+      {suggest.isPending && <p className="text-xs text-muted-foreground">This can take up to half a minute.</p>}
+      {suggest.isSuccess && (suggest.data.length ? <div className="space-y-2" role="group" aria-label="Suggested from the photograph">
+        <p className="text-sm font-medium">Suggested from the photograph</p>
+        {suggest.data.map(s => <div key={s.artwork_id} className="flex items-center gap-3 text-sm border border-foreground p-2">
+          <label className="flex flex-1 items-center gap-3"><input type="radio" name={`suggestion-${request.id}`} checked={!adding && selected === s.artwork_id} onChange={() => pick(s.artwork_id)} />
+            {s.image_url && <img src={s.image_url} alt="" loading="lazy" className="w-16 h-16 object-contain border border-border shrink-0" />}
+            <span><span className="block">{s.title || "Untitled"} · {s.year || "Undated"} · {formatArtworkNumber(s.global_artwork_id)}</span>
+              <span className="block text-xs text-muted-foreground">{s.confidence >= 0.8 ? "Strong visual match" : "Possible match"}{s.series ? ` · ${s.series}` : ""} — {s.reason}</span></span></label>
+          <Link className="underline shrink-0" to={`/artwork/${s.artwork_id}/view`}>View artwork</Link>
+        </div>)}
+        <p className="text-xs text-muted-foreground">These are automatic suggestions and can be wrong. Compare the photographs yourself before verifying.</p>
+      </div> : <p className="text-sm">No likely match was found from the photograph. Search your catalogue below, or add this as a new work.</p>)}
+    </div>}
     <Label htmlFor={`catalogue-search-${request.id}`}>Find this work in your catalogue</Label>
-    <Input id={`catalogue-search-${request.id}`} autoComplete="off" value={search} onChange={e => setSearch(e.target.value)} placeholder="Search by title" />
-    {catalogue.isLoading ? <p>Loading your catalogue…</p> : catalogue.isError ? <p role="alert">Could not load your catalogue. <Button variant="ghost" onClick={() => catalogue.refetch()}>Retry</Button></p> : <div className="max-h-60 overflow-y-auto space-y-2">
-      {catalogue.data?.pages.flat().map(a => <div key={a.id} className="flex items-center gap-2 text-sm border border-border p-2">
-        <label className="flex flex-1 items-center gap-2"><input type="radio" name={`catalogue-${request.id}`} checked={!adding && selected === a.id} onChange={() => { setSelected(a.id); setAdding(false); }} /><span>{a.title} · {a.year || "Undated"} · {formatArtworkNumber(a.global_artwork_id)}</span></label>
+    <Input id={`catalogue-search-${request.id}`} autoComplete="off" value={search} onChange={e => setSearch(e.target.value)} placeholder="Search by title or series" />
+    {catalogue.isLoading ? <p>Loading your catalogue…</p> : catalogue.isError ? <p role="alert">Could not load your catalogue. <Button variant="ghost" onClick={() => catalogue.refetch()}>Retry</Button></p> : <div className="max-h-96 overflow-y-auto space-y-2">
+      {catalogue.data?.pages.flat().map(a => {
+        const photo = [...(a.artwork_images || [])].sort((x, y) => (x.display_order ?? 0) - (y.display_order ?? 0))[0];
+        return <div key={a.id} className="flex items-center gap-3 text-sm border border-border p-2">
+        <label className="flex flex-1 items-center gap-3"><input type="radio" name={`catalogue-${request.id}`} checked={!adding && selected === a.id} onChange={() => pick(a.id)} />
+          {photo ? <img src={resolveImageUrl(photo, "artwork-images", "artwork-images-web")} alt="" loading="lazy" className="w-16 h-16 object-contain border border-border shrink-0" /> : <span className="w-16 h-16 border border-border shrink-0 flex items-center justify-center text-[10px] text-muted-foreground">No photo</span>}
+          <span><span className="block">{a.title} · {a.year || "Undated"} · {formatArtworkNumber(a.global_artwork_id)}</span>{a.series && <span className="block text-xs text-muted-foreground">{a.series}</span>}</span></label>
         <Link className="underline shrink-0" to={`/artwork/${a.id}/view`}>View artwork</Link>
-      </div>)}
+      </div>; })}
       {!catalogue.data?.pages.flat().length && <p className="text-sm">No matching works found in your catalogue.</p>}
       {catalogue.hasNextPage && <Button variant="outline" disabled={catalogue.isFetchingNextPage} onClick={() => catalogue.fetchNextPage()}>Load more catalogue works</Button>}
     </div>}

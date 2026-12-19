@@ -1,3 +1,8 @@
+## Artist matching search and photo suggestions (2026-12-19)
+- [x] Search the artist's catalogue by title or series; show a thumbnail and series beside each work.
+- [x] Add on-demand suggestions from the collector's photograph (artist-only, own catalogue, nothing stored or verified). A run on the real pending request against Fredrik's 440 works returned GAWID-00100539 as a strong match in about 12 seconds.
+- [x] Seventeen tests passed. Artist screen checked in the preview through Jan's session with the pending request and artist role simulated in the browser: live title/series search on Fredrik's catalogue worked; the live service refused Jan as a non-artist; the suggestion display used the recorded result. No request verified or declined. Not exercised in Fredrik's own signed-in account.
+
 ## Collector sends work to artist (2026-12-19)
 - [x] Show a same-name registered artist notice and send saved work without a GAWID.
 - [x] Let only the receiving artist select a catalogue work or add one and verify.

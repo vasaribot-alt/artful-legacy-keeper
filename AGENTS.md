@@ -28,3 +28,5 @@
 - Public translation runs in place through the on-demand Google Translate widget in src/lib/siteTranslation.ts (cookie-driven, `?lang=xx` links, full page loads while active); the translate.goog proxy cannot load the app's module scripts and renders blank.
 
 - Preserve immutable artwork record numbers; artist-approved identity requests alone set the shared GAWID, and all collector number outputs prefer it. This keeps identity consistent without merging private records.
+- New AI calls in backend functions use the Lovable AI Gateway SDK pinned to one version with generated types in supabase/functions/_shared/ai-gateway; existing direct gateway calls stay until they are next changed, to avoid untested rewrites.
+

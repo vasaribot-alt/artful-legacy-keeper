@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
-const mock = vi.hoisted(() => ({ rows: [] as Record<string, unknown>[], rpc: vi.fn(), query: vi.fn() }));
-vi.mock("@/integrations/supabase/client", () => ({ supabase: { rpc: mock.rpc, from: (table: string) => {
+const mock = vi.hoisted(() => ({ rows: [] as Record<string, unknown>[], rpc: vi.fn(), query: vi.fn(), invoke: vi.fn() }));
+vi.mock("@/integrations/supabase/client", () => ({ supabase: { rpc: mock.rpc, functions: { invoke: mock.invoke }, storage: { from: (bucket: string) => ({ getPublicUrl: (path: string) => ({ data: { publicUrl: `https://cdn.test/${bucket}/${path}` } }) }) }, from: (table: string) => {
  let offset = 0; let end = 100;
  const chain: Record<string, (...args: unknown[]) => unknown> = {};
- for (const key of ["select", "eq", "order", "limit", "in", "range", "ilike"]) chain[key] = (...args) => {
+ for (const key of ["select", "eq", "order", "limit", "in", "range", "ilike", "or"]) chain[key] = (...args) => {
    mock.query(table, key, ...args);
    if (key === "range") { offset = Number(args[0]); end = Number(args[1]) + 1; }
    return chain;
@@ -14,7 +14,7 @@ vi.mock("@/integrations/supabase/client", () => ({ supabase: { rpc: mock.rpc, fr
  chain.then = (resolve: unknown) => (resolve as (value: unknown) => unknown)({ data: table === "artworks" ? [{ id: "artist-work", title: "Untitled window", global_artwork_id: 100539 }] : mock.rows.slice(offset, end), error: null });
  return chain;
 } } }));
-import { ArtistArtworkIdentityInbox, ArtworkIdentityNumber, CollectorArtworkIdentity } from "./ArtworkIdentityMatch";
+import { ArtistArtworkIdentityInbox, ArtworkIdentityNumber, CollectorArtworkIdentity, catalogueSearchFilter } from "./ArtworkIdentityMatch";
 const props = { artworkId: "collector-work", userId: "collector", ownerId: "collector", roleContext: "collector", work: { global_artwork_id: 101497 }, onChanged: vi.fn() };
 function show(child: React.ReactNode) { return render(<MemoryRouter><QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{child}</QueryClientProvider></MemoryRouter>); }
 beforeEach(() => { mock.rows = []; mock.query.mockClear(); mock.rpc.mockReset().mockImplementation((name: string) => Promise.resolve({ error: null, data: name === "find_identity_artists" ? [{ user_id: "artist", full_name: "Fredrik Værslev", global_artist_id: 100005 }] : name === "verify_collector_artwork" ? "artist-work" : null })); });
@@ -112,4 +112,34 @@ describe("artwork matching controls", () => {
   await waitFor(() => expect(mock.rpc).toHaveBeenCalledWith("send_collector_verification", { _collector_artwork_id: "collector-work", _artist_id: "artist", _share_name: true, _provenance: "" }));
  });
 
+ it("searches the artist's catalogue by title or series", async () => {
+  mock.rows = [{ id: "request", artist_artwork_id: null, status: "pending", collector_details: { title: "Åpent Vindu #3" } }];
+  show(<ArtistArtworkIdentityInbox userId="artist" />);
+  fireEvent.change(await screen.findByPlaceholderText("Search by title or series"), { target: { value: "Window" } });
+  await waitFor(() => expect(mock.query).toHaveBeenCalledWith("artworks", "or", 'title.ilike."%Window%",series.ilike."%Window%"'));
+  expect(mock.query).toHaveBeenCalledWith("artworks", "eq", "owner_id", "artist");
+ });
+ it("keeps filter syntax out of the catalogue search", () => {
+  expect(catalogueSearchFilter('a"%_\\b')).toBe('title.ilike."%ab%",series.ilike."%ab%"');
+  expect(catalogueSearchFilter("  ")).toBeNull();
+ });
+ it("suggests works from the photograph without verifying anything", async () => {
+  mock.rows = [{ id: "request", artist_artwork_id: null, status: "pending", collector_details: { title: "Åpent Vindu #3", image_path: "c/photo.png" } }];
+  mock.invoke.mockResolvedValue({ error: null, data: { suggestions: [{ artwork_id: "suggested-work", title: "Untiled window", year: null, series: "Window painting", global_artwork_id: 100539, image_url: null, confidence: 0.99, reason: "Marks align." }] } });
+  show(<ArtistArtworkIdentityInbox userId="artist" />);
+  fireEvent.click(await screen.findByRole("button", { name: "Suggest matches from the photograph" }));
+  expect(await screen.findByText(/Strong visual match/)).toBeInTheDocument();
+  expect(mock.invoke).toHaveBeenCalledWith("suggest-identity-match", { body: { request_id: "request" } });
+  expect(mock.rpc).not.toHaveBeenCalledWith("verify_collector_artwork", expect.anything());
+  expect(screen.getByRole("button", { name: "Verify selected work" })).toBeDisabled();
+  fireEvent.click(within(screen.getByRole("group", { name: "Suggested from the photograph" })).getByRole("radio", { name: /GAWID-00100539/ }));
+  fireEvent.click(screen.getByRole("button", { name: "Verify selected work" }));
+  await waitFor(() => expect(mock.rpc).toHaveBeenCalledWith("verify_collector_artwork", { _request_id: "request", _artist_artwork_id: "suggested-work" }));
+ });
+ it("offers no photo suggestions when the collector shared no photograph", async () => {
+  mock.rows = [{ id: "request", artist_artwork_id: null, status: "pending", collector_details: { title: "No photo" } }];
+  show(<ArtistArtworkIdentityInbox userId="artist" />);
+  await screen.findByRole("button", { name: "Decline request" });
+  expect(screen.queryByRole("button", { name: "Suggest matches from the photograph" })).not.toBeInTheDocument();
+ });
 });
