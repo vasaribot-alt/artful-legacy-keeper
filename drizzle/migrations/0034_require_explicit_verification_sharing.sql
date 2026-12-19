@@ -1,0 +1,2 @@
+REVOKE EXECUTE ON FUNCTION public.request_artist_verification(uuid,uuid) FROM authenticated;
+COMMENT ON FUNCTION public.request_artist_verification(uuid,uuid) IS 'Internal request preparation; authenticated collectors must use send_collector_verification for explicit sharing choices.';

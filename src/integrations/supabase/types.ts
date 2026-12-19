@@ -477,7 +477,7 @@ export type Database = {
       }
       artwork_identity_requests: {
         Row: {
-          artist_artwork_id: string
+          artist_artwork_id: string | null
           artist_id: string
           collector_artwork_id: string
           collector_details: NonNullable<Json>
@@ -489,7 +489,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
-          artist_artwork_id: string
+          artist_artwork_id?: string | null
           artist_id: string
           collector_artwork_id: string
           collector_details: NonNullable<Json>
@@ -500,7 +500,7 @@ export type Database = {
           status?: string
         }
         Update: {
-          artist_artwork_id?: string
+          artist_artwork_id?: string | null
           artist_id?: string
           collector_artwork_id?: string
           collector_details?: NonNullable<Json>
@@ -4327,6 +4327,14 @@ export type Database = {
         Returns: undefined
       }
       find_artist_by_email: { Args: { _email: string }; Returns: string }
+      find_identity_artists: {
+        Args: { _collector_artwork_id: string }
+        Returns: {
+          full_name: string
+          global_artist_id: number
+          user_id: string
+        }[]
+      }
       find_registrar_by_email: { Args: { _email: string }; Returns: string }
       get_artist_archive_usage: {
         Args: Record<PropertyKey, never>
@@ -4720,6 +4728,10 @@ export type Database = {
           tier: Database["public"]["Enums"]["founding_artist_tier"]
         }[]
       }
+      request_artist_verification: {
+        Args: { _artist_id: string; _collector_artwork_id: string }
+        Returns: undefined
+      }
       revoke_peer_invite: { Args: { _invite_id: string }; Returns: undefined }
       search_galleries: {
         Args: { _query: string }
@@ -4732,6 +4744,15 @@ export type Database = {
           website: string
         }[]
       }
+      send_collector_verification: {
+        Args: {
+          _artist_id: string
+          _collector_artwork_id: string
+          _provenance?: string
+          _share_name?: boolean
+        }
+        Returns: undefined
+      }
       validate_invite_code: {
         Args: { _code: string }
         Returns: {
@@ -4741,6 +4762,10 @@ export type Database = {
           is_valid: boolean
           tier: Database["public"]["Enums"]["founding_artist_tier"]
         }[]
+      }
+      verify_collector_artwork: {
+        Args: { _artist_artwork_id: string; _request_id: string }
+        Returns: string
       }
     }
     Enums: {

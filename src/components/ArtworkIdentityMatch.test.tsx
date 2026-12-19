@@ -6,7 +6,7 @@ const mock = vi.hoisted(() => ({ rows: [] as Record<string, unknown>[], rpc: vi.
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { rpc: mock.rpc, from: (table: string) => {
  let offset = 0; let end = 100;
  const chain: Record<string, (...args: unknown[]) => unknown> = {};
- for (const key of ["select", "eq", "order", "limit", "in", "range"]) chain[key] = (...args) => {
+ for (const key of ["select", "eq", "order", "limit", "in", "range", "ilike"]) chain[key] = (...args) => {
    mock.query(table, key, ...args);
    if (key === "range") { offset = Number(args[0]); end = Number(args[1]) + 1; }
    return chain;
@@ -17,20 +17,22 @@ vi.mock("@/integrations/supabase/client", () => ({ supabase: { rpc: mock.rpc, fr
 import { ArtistArtworkIdentityInbox, ArtworkIdentityNumber, CollectorArtworkIdentity } from "./ArtworkIdentityMatch";
 const props = { artworkId: "collector-work", userId: "collector", ownerId: "collector", roleContext: "collector", work: { global_artwork_id: 101497 }, onChanged: vi.fn() };
 function show(child: React.ReactNode) { return render(<MemoryRouter><QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{child}</QueryClientProvider></MemoryRouter>); }
-beforeEach(() => { mock.rows = []; mock.query.mockClear(); mock.rpc.mockReset().mockResolvedValue({ error: null }); });
+beforeEach(() => { mock.rows = []; mock.query.mockClear(); mock.rpc.mockReset().mockImplementation((name: string) => Promise.resolve({ error: null, data: name === "find_identity_artists" ? [{ user_id: "artist", full_name: "Fredrik Værslev", global_artist_id: 100005 }] : name === "verify_collector_artwork" ? "artist-work" : null })); });
 describe("artwork matching controls", () => {
  it("sends a collector proposal, not an approval", async () => {
   show(<CollectorArtworkIdentity {...props} />);
-  const field = await screen.findByLabelText("Artist’s GAWID number");
-  fireEvent.change(field, { target: { value: "GAWID-00100539" } });
-  fireEvent.click(screen.getByRole("button", { name: "Send match to artist" }));
-  await waitFor(() => expect(mock.rpc).toHaveBeenCalledWith("propose_artwork_identity", { _collector_artwork_id: "collector-work", _artist_number: 100539 }));
+  const send = await screen.findByRole("button", { name: "Send work to artist" });
+  expect(await screen.findByText(/GARF has an artist with the same name/)).toBeInTheDocument();
+  expect(screen.queryByLabelText("Artist’s GAWID number")).not.toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText("Provenance to share with the artist (optional)"), { target: { value: "Acquired from the gallery" } });
+  fireEvent.click(send);
+  await waitFor(() => expect(mock.rpc).toHaveBeenCalledWith("send_collector_verification", { _collector_artwork_id: "collector-work", _artist_id: "artist", _share_name: false, _provenance: "Acquired from the gallery" }));
  });
  it("keeps the original number while awaiting artist approval", async () => {
   mock.rows = [{ status: "pending" }]; show(<CollectorArtworkIdentity {...props} />);
   expect(await screen.findByText(/Awaiting the artist’s approval/)).toBeInTheDocument();
   expect(screen.getByText("GAWID-00101497")).toBeInTheDocument();
-  expect(screen.queryByRole("button", { name: "Approve match" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Verify selected work" })).not.toBeInTheDocument();
   expect(screen.queryByRole("img", { name: "Artist verified: artwork match approved" })).not.toBeInTheDocument();
  });
  it("shows the approved artist number and preserves the collection reference", () => {
@@ -53,22 +55,61 @@ describe("artwork matching controls", () => {
   show(<CollectorArtworkIdentity {...props} userId="registrar" />);
   expect(screen.queryByRole("region")).not.toBeInTheDocument();
  });
- it("lets the artist approve the specific request", async () => {
+ it("lets the artist verify against an existing catalogue record", async () => {
   mock.rows = [{ id: "request", artist_artwork_id: "artist-work", status: "pending", collector_details: { title: "Åpent Vindu #3", number: 101497 } }];
   show(<ArtistArtworkIdentityInbox userId="artist" />);
-  const approve = await screen.findByRole("button", { name: "Approve match" });
+  const approve = await screen.findByRole("button", { name: "Verify selected work" });
   await waitFor(() => expect(approve).toBeEnabled());
   fireEvent.click(approve);
-  await waitFor(() => expect(mock.rpc).toHaveBeenCalledWith("decide_artwork_identity", { _request_id: "request", _approve: true }));
+  await waitFor(() => expect(mock.rpc).toHaveBeenCalledWith("verify_collector_artwork", { _request_id: "request", _artist_artwork_id: "artist-work" }));
+  expect(mock.query).toHaveBeenCalledWith("artworks", "eq", "owner_id", "artist");
+  expect(mock.query).toHaveBeenCalledWith("artworks", "eq", "role_context", "artist");
  });
  it("filters pending requests before paging and reaches older pending requests", async () => {
   mock.rows = Array.from({ length: 51 }, (_, index) => ({ id: `request-${index}`, artist_artwork_id: "artist-work", status: "pending", collector_details: { title: `Collector work ${index}`, number: 101497 } }));
   show(<ArtistArtworkIdentityInbox userId="artist" />);
   expect(await screen.findByRole("button", { name: "Load more matches" })).toBeInTheDocument();
   expect(mock.query).toHaveBeenCalledWith("artwork_identity_requests", "eq", "status", "pending");
-  expect(screen.queryByText(/Collector work 50/)).not.toBeInTheDocument();
+  expect(screen.queryByRole("heading", { name: /^Collector work 50$/ })).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Load more matches" }));
-  expect(await screen.findByText(/Collector work 50/)).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { name: /^Collector work 50$/ })).toBeInTheDocument();
   expect(mock.query).toHaveBeenCalledWith("artwork_identity_requests", "range", 50, 99);
  });
+ it("requires the artist to choose an existing work or explicitly add a new one", async () => {
+  mock.rows = [{ id: "request", artist_artwork_id: null, collector_details: { title: "Unregistered work" } }];
+  show(<ArtistArtworkIdentityInbox userId="artist" />);
+  expect(await screen.findByRole("button", { name: "Verify selected work" })).toBeDisabled();
+  fireEvent.click(screen.getByLabelText("Not yet in my catalogue — add this as a new work"));
+  fireEvent.click(screen.getByRole("button", { name: "Add to my catalogue and verify" }));
+  await waitFor(() => expect(mock.rpc).toHaveBeenCalledWith("verify_collector_artwork", { _request_id: "request", _artist_artwork_id: null }));
+ });
+ it("allows the artist to decline without selecting a catalogue record", async () => {
+  mock.rows = [{ id: "request", artist_artwork_id: null, collector_details: { title: "Unregistered work" } }];
+  show(<ArtistArtworkIdentityInbox userId="artist" />);
+  fireEvent.click(await screen.findByRole("button", { name: "Decline request" }));
+  await waitFor(() => expect(mock.rpc).toHaveBeenCalledWith("decide_artwork_identity", { _request_id: "request", _approve: false }));
+ });
+ it("does not offer sending when no registered artist has the same name", async () => {
+  mock.rpc.mockResolvedValue({ data: [], error: null });
+  show(<CollectorArtworkIdentity {...props} />);
+  expect(await screen.findByText(/No registered artist has the same name/)).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Send work to artist" })).not.toBeInTheDocument();
+ });
+ it("never chooses between different registered people with the same name automatically", async () => {
+  mock.rpc.mockResolvedValue({ data: [{ user_id: "artist1", full_name: "Alex Smith", global_artist_id: 1 }, { user_id: "artist2", full_name: "Alex Smith", global_artist_id: 2 }], error: null });
+  show(<CollectorArtworkIdentity {...props} />);
+  expect(await screen.findByRole("button", { name: "Send work to artist" })).toBeDisabled();
+  fireEvent.click(screen.getByLabelText("Alex Smith · GAR-00000002"));
+  expect(screen.getByRole("button", { name: "Send work to artist" })).toBeEnabled();
+ });
+
+ it("shares the collector name only when explicitly selected", async () => {
+  show(<CollectorArtworkIdentity {...props} />);
+  const send = await screen.findByRole("button", { name: "Send work to artist" });
+  expect(screen.getByLabelText("Share my name with the artist")).not.toBeChecked();
+  fireEvent.click(screen.getByLabelText("Share my name with the artist"));
+  fireEvent.click(send);
+  await waitFor(() => expect(mock.rpc).toHaveBeenCalledWith("send_collector_verification", { _collector_artwork_id: "collector-work", _artist_id: "artist", _share_name: true, _provenance: "" }));
+ });
+
 });

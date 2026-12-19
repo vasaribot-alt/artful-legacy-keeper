@@ -1,3 +1,9 @@
+## Collector sends work to artist (2026-12-19)
+- [x] Show a same-name registered artist notice and send saved work without a GAWID.
+- [x] Let only the receiving artist select a catalogue work or add one and verify.
+- [x] Share chosen provenance explicitly; collector name off by default; preserve private collection details and existing numbers.
+- [x] Sixteen tests passed; same-name notice and simulated sending checked on Jan’s collector view/edit screens. Rollback-only database assertions exercised new-work registration, artist-only verification and invalid catalogue targets. No real requests or approvals made. Artist signed-in review screen was not exercised.
+
 ## Artist-approved artwork identity (2026-12-19)
 - [x] Add secure collector proposals and artist approval, preserving original record numbers and private records; rollback-only database assertions passed for pending, rejection, approval and unauthorised decisions.
 - [x] Add collector viewing/editing proposal controls and paginated artist review; approved numbers used in viewing, exports, photo labels and correspondence suggestions. Artist-only edition and exhibition catalogue numbers remain their original artist GAWID.

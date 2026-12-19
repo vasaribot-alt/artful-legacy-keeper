@@ -225,6 +225,27 @@
       "when": 1797678805637,
       "tag": "0031_verify_artist_identity_permissions",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1797684327231,
+      "tag": "0032_collector_sends_work_to_artist",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1797684367785,
+      "tag": "0033_explicit_collector_provenance_sharing",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1797684516306,
+      "tag": "0034_require_explicit_verification_sharing",
+      "breakpoints": true
     }
   ]
 }
