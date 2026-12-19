@@ -28,17 +28,18 @@ describe("artwork matching controls", () => {
   fireEvent.click(send);
   await waitFor(() => expect(mock.rpc).toHaveBeenCalledWith("send_collector_verification", { _collector_artwork_id: "collector-work", _artist_id: "artist", _share_name: false, _provenance: "Acquired from the gallery" }));
  });
- it("keeps the original number while awaiting artist approval", async () => {
+ it("shows only a temporary collection reference while awaiting artist approval", async () => {
   mock.rows = [{ status: "pending" }]; show(<CollectorArtworkIdentity {...props} />);
   expect(await screen.findByText(/Awaiting the artist’s approval/)).toBeInTheDocument();
-  expect(screen.getByText("GAWID-00101497")).toBeInTheDocument();
+  expect(screen.getByText("Temporary collection reference: COL-00101497")).toBeInTheDocument();
+  expect(screen.queryByText("GAWID-00101497")).not.toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Verify selected work" })).not.toBeInTheDocument();
   expect(screen.queryByRole("img", { name: "Artist verified: artwork match approved" })).not.toBeInTheDocument();
  });
  it("shows the approved artist number and preserves the collection reference", () => {
   show(<CollectorArtworkIdentity {...props} work={{ global_artwork_id: 101497, canonical_global_artwork_id: 100539 }} />);
   expect(screen.getByText("GAWID-00100539")).toBeInTheDocument();
-  expect(screen.getByText(/Original collection record: GAWID-00101497/)).toBeInTheDocument();
+  expect(screen.getByText(/Collection reference: COL-00101497/)).toBeInTheDocument();
   expect(screen.getByRole("img", { name: "Artist verified: artwork match approved" })).toBeInTheDocument();
  });
  it("shows the approved icon in collector mode without relying on record verification status", () => {
@@ -48,7 +49,8 @@ describe("artwork matching controls", () => {
   localStorage.removeItem("activeRole");
  });
  it("does not give an unmatched number an artist-approved icon", () => {
-  show(<ArtworkIdentityNumber work={{ global_artwork_id: 101497, canonical_global_artwork_id: null }} />);
+  show(<ArtworkIdentityNumber work={{ role_context: "collector", global_artwork_id: 101497, canonical_global_artwork_id: null }} />);
+  expect(screen.getByText("Temporary collection reference: COL-00101497")).toBeInTheDocument();
   expect(screen.queryByRole("img", { name: "Artist verified: artwork match approved" })).not.toBeInTheDocument();
  });
  it("offers no matching control for a registrar or a different owner", () => {

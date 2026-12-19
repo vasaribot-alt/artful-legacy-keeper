@@ -1,4 +1,4 @@
-import { artworkNumber } from "@/lib/artworkIdentity";
+import { displayArtworkNumber } from "@/lib/artworkIdentity";
 // Builds the small watermarked version of a work's photos in the browser and
 // hands it to the protect-artwork-image function, which stores it privately.
 // Rendering happens here because browsers can decode and encode JPEG reliably.
@@ -70,13 +70,13 @@ async function toBase64Jpeg(canvas: HTMLCanvasElement): Promise<string> {
 async function labelFor(artworkId: string): Promise<string> {
   const { data: aw } = await supabase
     .from("artworks")
-    .select("owner_id, global_artwork_id, canonical_global_artwork_id")
+    .select("owner_id, role_context, global_artwork_id, canonical_global_artwork_id")
     .eq("id", artworkId)
     .maybeSingle();
   const { data: profile } = aw?.owner_id
     ? await supabase.from("profiles").select("full_name").eq("user_id", aw.owner_id).maybeSingle()
     : { data: null as { full_name: string | null } | null };
-  const gawid = aw?.global_artwork_id ? `GAWID-${artworkNumber(aw)}` : "";
+  const gawid = aw?.global_artwork_id ? displayArtworkNumber(aw) : "";
   return [profile?.full_name, gawid].filter(Boolean).join("  ·  ") || "Global Artist Registry";
 }
 

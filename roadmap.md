@@ -1,3 +1,8 @@
+## Temporary collector references (2026-12-19)
+- [x] Show unmatched collector works as temporary COL references, never GAWIDs; retain the internal record number without renumbering artist records.
+- [x] Keep the approved artist GAWID and verified icon, with a separate collection reference, across viewing/editing, Artlogic/insurance exports and protected-photo labels.
+- [x] Thirty targeted tests passed, build OK, review clean. Real unmatched and approved collector viewing screens and approved edit screen checked read-only in Jan’s account. Saved artist 100539 and linked collector identity confirmed unchanged. Export formatting covered by the shared helper tests; download files and regenerated photo labels not exercised.
+
 ## Artist matching search and photo suggestions (2026-12-19)
 - [x] Search the artist's catalogue by title or series; show a thumbnail and series beside each work.
 - [x] Add on-demand suggestions from the collector's photograph (artist-only, own catalogue, nothing stored or verified). A run on the real pending request against Fredrik's 440 works returned GAWID-00100539 as a strong match in about 12 seconds.

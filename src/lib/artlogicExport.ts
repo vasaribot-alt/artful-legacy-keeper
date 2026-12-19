@@ -1,4 +1,4 @@
-import { artworkNumber } from "@/lib/artworkIdentity";
+import { displayArtworkNumber } from "@/lib/artworkIdentity";
 import * as XLSX from "xlsx";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -71,7 +71,7 @@ export async function exportArtworksToArtlogic({
   const { data: artworks, error } = await supabase
     .from("artworks")
     .select(
-      "id, owner_id, global_artwork_id, canonical_global_artwork_id, cr_number, catalogue_number, artist_name, title, year, medium, support, dimensions, height, width, depth, signed, series, is_unique, edition_number, edition_count, artist_proofs, status, artwork_location, currency, price, provenance, exhibition_history, description, buyer_name, sold_date"
+      "id, owner_id, role_context, global_artwork_id, canonical_global_artwork_id, cr_number, catalogue_number, artist_name, title, year, medium, support, dimensions, height, width, depth, signed, series, is_unique, edition_number, edition_count, artist_proofs, status, artwork_location, currency, price, provenance, exhibition_history, description, buyer_name, sold_date"
     )
     .in("id", artworkIds);
 
@@ -127,10 +127,7 @@ export async function exportArtworksToArtlogic({
     const images = imagesByArtwork.get(a.id) || [];
     const mediumAndSupport = [a.medium, a.support].filter(Boolean).join(", ");
     const dimensions = a.dimensions || formatDimensions(a.height, a.width, a.depth);
-    const stockNumber =
-      artworkNumber(a) != null
-        ? `GAWID-${String(artworkNumber(a)).padStart(8, "0")}`
-        : a.catalogue_number || "";
+    const stockNumber = displayArtworkNumber(a) || a.catalogue_number || "";
     const availability =
       a.status === "sold" ? "Sold" : a.status === "available" ? "For sale" : a.status || "";
     const isEdition = a.is_unique === false ? "Yes" : "No";

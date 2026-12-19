@@ -5,14 +5,14 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { artworkNumber, formatArtworkNumber, type ArtworkIdentity } from "@/lib/artworkIdentity";
+import { collectionReference, displayArtworkNumber, formatArtworkNumber, type ArtworkIdentity } from "@/lib/artworkIdentity";
 import { toast } from "sonner";
 import { ShieldCheck, Sparkles } from "lucide-react";
 import { resolveImageUrl } from "@/lib/uploadOptimizedImage";
 
 export function ArtworkIdentityNumber({ work }: { work: ArtworkIdentity }) {
   return <span className="inline-flex flex-wrap items-center gap-2">
-    <span className="font-mono">{formatArtworkNumber(artworkNumber(work))}</span>
+    <span className="font-mono">{displayArtworkNumber(work)}</span>
     {work.canonical_global_artwork_id != null && <span
       role="img"
       aria-label="Artist verified: artwork match approved"
@@ -69,13 +69,13 @@ export function CollectorArtworkIdentity({ artworkId, userId, ownerId, roleConte
   if (!eligible) return null;
   return <section className="border border-border rounded-sm p-4 space-y-3" aria-label="Artist-approved artwork identity">
     <h2 className="font-medium">Artist-approved artwork identity</h2>
-    <p className="text-sm"><ArtworkIdentityNumber work={work} /></p>
+    <p className="text-sm"><ArtworkIdentityNumber work={{ ...work, role_context: "collector" }} /></p>
     {work.canonical_global_artwork_id != null ? <>
       <p className="text-sm">The artist approved this match. Both records use the artist’s GAWID.</p>
-      <p className="text-xs text-muted-foreground">Original collection record: {formatArtworkNumber(work.global_artwork_id)}. Your details remain separate.</p>
+      <p className="text-xs text-muted-foreground">Collection reference: {collectionReference(work.global_artwork_id)}. Your details remain separate; the artist’s catalogue number is unchanged.</p>
     </> : <>
-      <p className="text-sm text-muted-foreground">Send the saved work to the artist. You do not need their artwork number. The artist can find it in their catalogue or add it before verifying it.</p>
-      {requests.isLoading ? <p>Loading match status…</p> : requests.isError ? <p role="alert">Could not load match status. <Button variant="ghost" onClick={() => requests.refetch()}>Retry</Button></p> : request?.status === "pending" ? <p className="text-sm">Awaiting the artist’s approval. Your original number remains unchanged.</p> : <>
+      <p className="text-sm text-muted-foreground">GAWID awaiting artist confirmation. Your temporary collection reference is not a GAWID. Send the saved work to the artist; they can find it in their catalogue or add it before verifying it.</p>
+      {requests.isLoading ? <p>Loading match status…</p> : requests.isError ? <p role="alert">Could not load match status. <Button variant="ghost" onClick={() => requests.refetch()}>Retry</Button></p> : request?.status === "pending" ? <p className="text-sm">Awaiting the artist’s approval. Your temporary collection reference remains unchanged until the artist’s GAWID is confirmed.</p> : <>
         {request?.status === "rejected" && <p className="text-sm">The artist declined the request. You may send it again.</p>}
         {artists.isLoading ? <p>Looking for a registered artist with the same name…</p> : artists.isError ? <p role="alert">Could not check registered artists. <Button variant="ghost" onClick={() => artists.refetch()}>Retry</Button></p> : !artists.data?.length ? <p className="text-sm">No registered artist has the same name as the artist saved on this work. Check the spelling in your saved record. If they have not joined GARF, you can invite them to register.</p> : <>
           <p className="text-sm font-medium">GARF has {artists.data.length === 1 ? "an artist" : "artists"} with the same name as the artist in your collection. A name match alone is not verification — choose the person who made your work.</p>
@@ -110,7 +110,7 @@ export function ArtistArtworkIdentityInbox({ userId }: { userId: string }) {
   if (!pending.length) return null;
   return <section className="my-4 border border-border rounded-sm p-4 space-y-4" aria-label="Collector artwork matches">
     <h2 className="font-medium">Collector artwork matches</h2>
-    <p className="text-sm text-muted-foreground">Only you can verify these works. Choose the matching work in your catalogue, or add it as a new work. Verification connects the collector’s GAWID to yours and keeps their private collection details separate.</p>
+    <p className="text-sm text-muted-foreground">Only you can verify these works. Choose the matching work in your catalogue, or add it as a new work. Verification gives the collector your GAWID; your catalogue number never changes and their private collection details remain separate.</p>
     {pending.map(r => <ArtistVerificationReview key={r.id} request={r} userId={userId} />)}
     {requests.hasNextPage && <Button variant="outline" disabled={requests.isFetchingNextPage} onClick={() => requests.fetchNextPage()}>{requests.isFetchingNextPage ? "Loading…" : "Load more matches"}</Button>}
   </section>;
