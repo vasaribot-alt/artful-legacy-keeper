@@ -14,7 +14,7 @@ vi.mock("@/integrations/supabase/client", () => ({ supabase: { rpc: mock.rpc, fr
  chain.then = (resolve: unknown) => (resolve as (value: unknown) => unknown)({ data: table === "artworks" ? [{ id: "artist-work", title: "Untitled window", global_artwork_id: 100539 }] : mock.rows.slice(offset, end), error: null });
  return chain;
 } } }));
-import { ArtistArtworkIdentityInbox, CollectorArtworkIdentity } from "./ArtworkIdentityMatch";
+import { ArtistArtworkIdentityInbox, ArtworkIdentityNumber, CollectorArtworkIdentity } from "./ArtworkIdentityMatch";
 const props = { artworkId: "collector-work", userId: "collector", ownerId: "collector", roleContext: "collector", work: { global_artwork_id: 101497 }, onChanged: vi.fn() };
 function show(child: React.ReactNode) { return render(<MemoryRouter><QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{child}</QueryClientProvider></MemoryRouter>); }
 beforeEach(() => { mock.rows = []; mock.query.mockClear(); mock.rpc.mockReset().mockResolvedValue({ error: null }); });
@@ -31,11 +31,23 @@ describe("artwork matching controls", () => {
   expect(await screen.findByText(/Awaiting the artist’s approval/)).toBeInTheDocument();
   expect(screen.getByText("GAWID-00101497")).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Approve match" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("img", { name: "Artist verified: artwork match approved" })).not.toBeInTheDocument();
  });
  it("shows the approved artist number and preserves the collection reference", () => {
   show(<CollectorArtworkIdentity {...props} work={{ global_artwork_id: 101497, canonical_global_artwork_id: 100539 }} />);
   expect(screen.getByText("GAWID-00100539")).toBeInTheDocument();
   expect(screen.getByText(/Original collection record: GAWID-00101497/)).toBeInTheDocument();
+  expect(screen.getByRole("img", { name: "Artist verified: artwork match approved" })).toBeInTheDocument();
+ });
+ it("shows the approved icon in collector mode without relying on record verification status", () => {
+  localStorage.setItem("activeRole", "collector");
+  show(<ArtworkIdentityNumber work={{ global_artwork_id: 101497, canonical_global_artwork_id: 100539 }} />);
+  expect(screen.getByRole("img", { name: "Artist verified: artwork match approved" })).toBeInTheDocument();
+  localStorage.removeItem("activeRole");
+ });
+ it("does not give an unmatched number an artist-approved icon", () => {
+  show(<ArtworkIdentityNumber work={{ global_artwork_id: 101497, canonical_global_artwork_id: null }} />);
+  expect(screen.queryByRole("img", { name: "Artist verified: artwork match approved" })).not.toBeInTheDocument();
  });
  it("offers no matching control for a registrar or a different owner", () => {
   show(<CollectorArtworkIdentity {...props} userId="registrar" />);

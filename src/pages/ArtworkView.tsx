@@ -1,5 +1,4 @@
-import { CollectorArtworkIdentity } from "@/components/ArtworkIdentityMatch";
-import { artworkNumber, formatArtworkNumber } from "@/lib/artworkIdentity";
+import { ArtworkIdentityNumber, CollectorArtworkIdentity } from "@/components/ArtworkIdentityMatch";
 import { useEffect, useState, useCallback } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -279,7 +278,7 @@ const ArtworkView = () => {
               )}
               {artwork.global_artwork_id && (
                 <p className="text-xs text-muted-foreground font-mono mt-1.5">
-                  {formatArtworkNumber(artworkNumber(artwork))}
+                  <ArtworkIdentityNumber work={artwork} />
                 </p>
               )}
             </div>

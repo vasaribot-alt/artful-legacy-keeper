@@ -7,6 +7,22 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { artworkNumber, formatArtworkNumber, parseArtworkNumber, type ArtworkIdentity } from "@/lib/artworkIdentity";
 import { toast } from "sonner";
+import { ShieldCheck } from "lucide-react";
+
+export function ArtworkIdentityNumber({ work }: { work: ArtworkIdentity }) {
+  return <span className="inline-flex flex-wrap items-center gap-2">
+    <span className="font-mono">{formatArtworkNumber(artworkNumber(work))}</span>
+    {work.canonical_global_artwork_id != null && <span
+      role="img"
+      aria-label="Artist verified: artwork match approved"
+      title="The artist approved this artwork match. This is not an independent certificate of authenticity."
+      className="inline-flex items-center gap-1 rounded-sm bg-foreground text-background text-[10px] px-1.5 py-0.5 font-medium tracking-wide"
+    >
+      <ShieldCheck aria-hidden="true" className="w-3 h-3" />
+      <span>Artist verified</span>
+    </span>}
+  </span>;
+}
 
 function useRequests(userId: string | null, column: "collector_artwork_id" | "artist_id", value: string) {
   return useQuery({
@@ -40,7 +56,7 @@ export function CollectorArtworkIdentity({ artworkId, userId, ownerId, roleConte
   if (!eligible) return null;
   return <section className="border border-border rounded-sm p-4 space-y-3" aria-label="Artist-approved artwork identity">
     <h2 className="font-medium">Artist-approved artwork identity</h2>
-    <p className="font-mono text-sm">{formatArtworkNumber(artworkNumber(work))}</p>
+    <p className="text-sm"><ArtworkIdentityNumber work={work} /></p>
     {work.canonical_global_artwork_id != null ? <>
       <p className="text-sm">The artist approved this match. Both records use the artist’s GAWID.</p>
       <p className="text-xs text-muted-foreground">Original collection record: {formatArtworkNumber(work.global_artwork_id)}. Your details remain separate.</p>
