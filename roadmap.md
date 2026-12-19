@@ -1,3 +1,7 @@
+## Manual verification screen (2026-12-19)
+- [x] Hide the full catalogue; photograph suggestions run only on request, never preselect or verify. Manual search is separate and needs a title or series.
+- [x] Eighteen tests passed and build OK. Browser checked with simulated requests: no automatic suggestions, no catalogue fetch until a search term, no preselection, clearing search hides results. No real work sent or verified; Fredrik’s signed-in account not exercised.
+
 ## Send several works to the artist (2026-12-19)
 - [x] Collector list (Edit, list view): tick works, "Send to artist" groups them by artist name, leaves out verified, waiting, unnamed and unregistered-artist works, never chooses between same-name artists, name sharing off by default, no provenance in bulk.
 - [x] Five tests passed, build OK. Jan's collection checked in the preview: 10 selected, 8 ready for Fredrik Værslev, 1 already verified, 1 saved as "Fredrik >Værslev" left out. Send was blocked in the check; nothing sent. Sending itself not exercised end to end.

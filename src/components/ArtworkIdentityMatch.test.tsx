@@ -17,7 +17,7 @@ vi.mock("@/integrations/supabase/client", () => ({ supabase: { rpc: mock.rpc, fu
 import { ArtistArtworkIdentityInbox, ArtworkIdentityNumber, CollectorArtworkIdentity, catalogueSearchFilter } from "./ArtworkIdentityMatch";
 const props = { artworkId: "collector-work", userId: "collector", ownerId: "collector", roleContext: "collector", work: { global_artwork_id: 101497 }, onChanged: vi.fn() };
 function show(child: React.ReactNode) { return render(<MemoryRouter><QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{child}</QueryClientProvider></MemoryRouter>); }
-beforeEach(() => { mock.rows = []; mock.query.mockClear(); mock.rpc.mockReset().mockImplementation((name: string) => Promise.resolve({ error: null, data: name === "find_identity_artists" ? [{ user_id: "artist", full_name: "Fredrik Værslev", global_artist_id: 100005 }] : name === "verify_collector_artwork" ? "artist-work" : null })); });
+beforeEach(() => { mock.rows = []; mock.invoke.mockReset(); mock.query.mockClear(); mock.rpc.mockReset().mockImplementation((name: string) => Promise.resolve({ error: null, data: name === "find_identity_artists" ? [{ user_id: "artist", full_name: "Fredrik Værslev", global_artist_id: 100005 }] : name === "verify_collector_artwork" ? "artist-work" : null })); });
 describe("artwork matching controls", () => {
  it("sends a collector proposal, not an approval", async () => {
   show(<CollectorArtworkIdentity {...props} />);
@@ -61,6 +61,10 @@ describe("artwork matching controls", () => {
   mock.rows = [{ id: "request", artist_artwork_id: "artist-work", status: "pending", collector_details: { title: "Åpent Vindu #3", number: 101497 } }];
   show(<ArtistArtworkIdentityInbox userId="artist" />);
   const approve = await screen.findByRole("button", { name: "Verify selected work" });
+  expect(approve).toBeDisabled();
+  fireEvent.click(screen.getByRole("button", { name: "Search my catalogue manually" }));
+  fireEvent.change(screen.getByPlaceholderText("Search by title or series"), { target: { value: "Window" } });
+  fireEvent.click(await screen.findByRole("radio", { name: /Untitled window/ }));
   await waitFor(() => expect(approve).toBeEnabled());
   fireEvent.click(approve);
   await waitFor(() => expect(mock.rpc).toHaveBeenCalledWith("verify_collector_artwork", { _request_id: "request", _artist_artwork_id: "artist-work" }));
@@ -117,9 +121,28 @@ describe("artwork matching controls", () => {
  it("searches the artist's catalogue by title or series", async () => {
   mock.rows = [{ id: "request", artist_artwork_id: null, status: "pending", collector_details: { title: "Åpent Vindu #3" } }];
   show(<ArtistArtworkIdentityInbox userId="artist" />);
-  fireEvent.change(await screen.findByPlaceholderText("Search by title or series"), { target: { value: "Window" } });
+  fireEvent.click(await screen.findByRole("button", { name: "Search my catalogue manually" }));
+  fireEvent.change(screen.getByPlaceholderText("Search by title or series"), { target: { value: "Window" } });
   await waitFor(() => expect(mock.query).toHaveBeenCalledWith("artworks", "or", 'title.ilike."%Window%",series.ilike."%Window%"'));
   expect(mock.query).toHaveBeenCalledWith("artworks", "eq", "owner_id", "artist");
+ });
+ it("hides the full catalogue and makes no automatic photograph or catalogue requests", async () => {
+  mock.rows = [{ id: "request", artist_artwork_id: "artist-work", status: "pending", collector_details: { title: "Submitted work", image_path: "c/photo.png" } }];
+  show(<ArtistArtworkIdentityInbox userId="artist" />);
+  expect(await screen.findByRole("button", { name: "Suggest matches from the photograph" })).toBeEnabled();
+  expect(screen.getByRole("button", { name: "Verify selected work" })).toBeDisabled();
+  expect(mock.invoke).not.toHaveBeenCalled();
+  expect(mock.query.mock.calls.some(([table]) => table === "artworks")).toBe(false);
+  expect(screen.queryByPlaceholderText("Search by title or series")).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Search my catalogue manually" }));
+  expect(screen.getByPlaceholderText("Search by title or series")).toBeInTheDocument();
+  expect(mock.query.mock.calls.some(([table]) => table === "artworks")).toBe(false);
+  fireEvent.change(screen.getByPlaceholderText("Search by title or series"), { target: { value: "Window" } });
+  expect(await screen.findByRole("radio", { name: /Untitled window/ })).toBeInTheDocument();
+  fireEvent.change(screen.getByPlaceholderText("Search by title or series"), { target: { value: " " } });
+  expect(screen.queryByRole("group", { name: "Manual catalogue search results" })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Hide manual search" }));
+  expect(screen.queryByPlaceholderText("Search by title or series")).not.toBeInTheDocument();
  });
  it("keeps filter syntax out of the catalogue search", () => {
   expect(catalogueSearchFilter('a"%_\\b')).toBe('title.ilike."%ab%",series.ilike."%ab%"');

@@ -129,13 +129,15 @@ type IdentityRequest = import("@/integrations/supabase/types").Database["public"
 
 function ArtistVerificationReview({ request, userId }: { request: IdentityRequest; userId: string }) {
   const [search, setSearch] = useState("");
-  const [selected, setSelected] = useState(request.artist_artwork_id || "");
+  const [selected, setSelected] = useState("");
+  const [manualSearch, setManualSearch] = useState(false);
   const [adding, setAdding] = useState(false);
   const navigate = useNavigate();
   const client = useQueryClient();
   const details = request.collector_details as Record<string, string | number | null>;
   const catalogue = useInfiniteQuery({
     queryKey: ["identity-catalogue", userId, search], initialPageParam: 0,
+    enabled: manualSearch && !!catalogueSearchFilter(search),
     queryFn: async ({ pageParam }) => {
       let query = supabase.from("artworks").select("id,title,year,series,global_artwork_id,artwork_images(storage_path,web_storage_path,display_order)")
         .eq("owner_id", userId).eq("role_context", "artist");
@@ -195,6 +197,7 @@ function ArtistVerificationReview({ request, userId }: { request: IdentityReques
     </div>
     {image && <div className="space-y-2">
       <Button variant="outline" disabled={suggest.isPending} onClick={() => suggest.mutate()}><Sparkles aria-hidden="true" className="w-4 h-4 mr-2" />{suggest.isPending ? "Comparing with your catalogue…" : "Suggest matches from the photograph"}</Button>
+      <p className="text-xs text-muted-foreground">Photograph suggestions run only when you press this button. Nothing is selected or verified automatically.</p>
       {suggest.isPending && <p className="text-xs text-muted-foreground">This can take up to half a minute.</p>}
       {suggest.isSuccess && (suggest.data.length ? <div className="space-y-2" role="group" aria-label="Suggested from the photograph">
         <p className="text-sm font-medium">Suggested from the photograph</p>
@@ -205,12 +208,14 @@ function ArtistVerificationReview({ request, userId }: { request: IdentityReques
               <span className="block text-xs text-muted-foreground">{s.confidence >= 0.8 ? "Strong visual match" : "Possible match"}{s.series ? ` · ${s.series}` : ""} — {s.reason}</span></span></label>
           <Link className="underline shrink-0" to={`/artwork/${s.artwork_id}/view`}>View artwork</Link>
         </div>)}
-        <p className="text-xs text-muted-foreground">These are automatic suggestions and can be wrong. Compare the photographs yourself before verifying.</p>
-      </div> : <p className="text-sm">No likely match was found from the photograph. Search your catalogue below, or add this as a new work.</p>)}
+        <p className="text-xs text-muted-foreground">These are photograph-based suggestions and can be wrong. Compare the photographs yourself, select a work, then verify only if you recognise it.</p>
+      </div> : <p className="text-sm">No likely match was found from the photograph. Use manual search, or add this as a new work.</p>)}
     </div>}
+    <Button variant="outline" aria-expanded={manualSearch} aria-controls={`manual-search-${request.id}`} onClick={() => setManualSearch(!manualSearch)}>{manualSearch ? "Hide manual search" : "Search my catalogue manually"}</Button>
+    {manualSearch && <div id={`manual-search-${request.id}`} className="space-y-3">
     <Label htmlFor={`catalogue-search-${request.id}`}>Find this work in your catalogue</Label>
     <Input id={`catalogue-search-${request.id}`} autoComplete="off" value={search} onChange={e => setSearch(e.target.value)} placeholder="Search by title or series" />
-    {catalogue.isLoading ? <p>Loading your catalogue…</p> : catalogue.isError ? <p role="alert">Could not load your catalogue. <Button variant="ghost" onClick={() => catalogue.refetch()}>Retry</Button></p> : <div className="max-h-96 overflow-y-auto space-y-2">
+    {!catalogueSearchFilter(search) ? <p className="text-sm text-muted-foreground">Enter a title or series to find this work. Your full catalogue is not shown here.</p> : catalogue.isLoading ? <p>Searching your catalogue…</p> : catalogue.isError ? <p role="alert">Could not search your catalogue. <Button variant="ghost" onClick={() => catalogue.refetch()}>Retry</Button></p> : <div className="max-h-96 overflow-y-auto space-y-2" role="group" aria-label="Manual catalogue search results">
       {catalogue.data?.pages.flat().map(a => {
         const photo = [...(a.artwork_images || [])].sort((x, y) => (x.display_order ?? 0) - (y.display_order ?? 0))[0];
         return <div key={a.id} className="flex items-center gap-3 text-sm border border-border p-2">
@@ -221,6 +226,7 @@ function ArtistVerificationReview({ request, userId }: { request: IdentityReques
       </div>; })}
       {!catalogue.data?.pages.flat().length && <p className="text-sm">No matching works found in your catalogue.</p>}
       {catalogue.hasNextPage && <Button variant="outline" disabled={catalogue.isFetchingNextPage} onClick={() => catalogue.fetchNextPage()}>Load more catalogue works</Button>}
+    </div>}
     </div>}
     <label className="flex gap-2 items-center text-sm"><input type="radio" name={`catalogue-${request.id}`} checked={adding} onChange={() => setAdding(true)} />Not yet in my catalogue — add this as a new work</label>
     {adding && <p className="text-xs text-muted-foreground">Verification creates a private catalogue record using the submitted title, year, medium, support and dimensions. You will then open it to correct or complete details and add your own photographs. The collector’s photo remains in this request, not copied into your archive.</p>}
