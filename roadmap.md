@@ -1,6 +1,6 @@
 ## Send several works to the artist (2026-12-19)
 - [x] Collector list (Edit, list view): tick works, "Send to artist" groups them by artist name, leaves out verified, waiting, unnamed and unregistered-artist works, never chooses between same-name artists, name sharing off by default, no provenance in bulk.
-- [ ] Check in Jan's collection that the dialog lists his Værslev works; nothing sent without Jan.
+- [x] Five tests passed, build OK. Jan's collection checked in the preview: 10 selected, 8 ready for Fredrik Værslev, 1 already verified, 1 saved as "Fredrik >Værslev" left out. Send was blocked in the check; nothing sent. Sending itself not exercised end to end.
 
 ## Temporary collector references (2026-12-19)
 - [x] Show unmatched collector works as temporary COL references, never GAWIDs; retain the internal record number without renumbering artist records.
