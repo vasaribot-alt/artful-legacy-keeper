@@ -1,10 +1,11 @@
 import { ArtistArtworkIdentityInbox } from "@/components/ArtworkIdentityMatch";
+import { SendWorksToArtistDialog } from "@/components/SendWorksToArtistDialog";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { Plus, Shield, LayoutGrid, List, Pencil, Eye, Upload, Trash2, Filter, ShieldCheck, Loader2, Search, Copy, ArrowUp } from "lucide-react";
+import { Plus, Shield, LayoutGrid, List, Pencil, Eye, Upload, Trash2, Filter, ShieldCheck, Loader2, Search, Copy, ArrowUp, Send } from "lucide-react";
 
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
@@ -54,6 +55,7 @@ interface Artwork {
   sub_category: string | null;
   status: string;
   verification_status: string | null;
+  canonical_global_artwork_id?: number | null;
 }
 
 interface ArtworkWithImage {
@@ -119,6 +121,7 @@ const Dashboard = () => {
   const [globalArtistId, setGlobalArtistId] = useState<number | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+  const [sendToArtistOpen, setSendToArtistOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteProgress, setDeleteProgress] = useState(0);
   const [statusFilter, setStatusFilter] = useState<string>("all");
@@ -684,15 +687,30 @@ const Dashboard = () => {
                   {selectedIds.size > 0 ? `${selectedIds.size} selected` : "Select all"}
                 </span>
                 {selectedIds.size > 0 && (
-                  <Button
-                    variant="destructive"
-                    size="sm"
-                    className="ml-auto gap-1.5"
-                    disabled={deleting}
-                    onClick={() => setDeleteConfirmOpen(true)}
-                  >
-                    <Trash2 className="w-3.5 h-3.5" /> Delete ({selectedIds.size})
-                  </Button>
+                  <div className="ml-auto flex flex-wrap justify-end gap-2">
+                    {activeRole === "collector" && (
+                      <Button variant="outline" size="sm" className="gap-1.5" disabled={deleting} onClick={() => setSendToArtistOpen(true)}>
+                        <Send className="w-3.5 h-3.5" /> Send to artist ({selectedIds.size})
+                      </Button>
+                    )}
+                    <Button
+                      variant="destructive"
+                      size="sm"
+                      className="gap-1.5"
+                      disabled={deleting}
+                      onClick={() => setDeleteConfirmOpen(true)}
+                    >
+                      <Trash2 className="w-3.5 h-3.5" /> Delete ({selectedIds.size})
+                    </Button>
+                  </div>
+                )}
+                {user && activeRole === "collector" && (
+                  <SendWorksToArtistDialog
+                    open={sendToArtistOpen}
+                    onOpenChange={setSendToArtistOpen}
+                    userId={user.id}
+                    works={artworks.filter(a => selectedIds.has(a.id))}
+                  />
                 )}
               </div>
               <div className="space-y-1">
