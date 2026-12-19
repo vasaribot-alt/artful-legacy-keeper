@@ -40,6 +40,13 @@ describe("artist artwork exports", () => {
     expect(row["Height (cm)"]).toBe(30);
     expect(row.Price).toBe(0);
   });
+  it("uses the approved shared number in the artwork and image sheets", async () => {
+    const linked = { ...artwork, canonical_global_artwork_id: 100539 };
+    expect(artworkExportRows([linked])[0]["Artwork ID"]).toBe("GAWID-00100539");
+    const book = XLSX.read(await readBlob(createArtworkExport([linked], "xlsx")), { type: "array" });
+    const images = XLSX.utils.sheet_to_json<Record<string, unknown>>(book.Sheets.Images);
+    expect(images[0]["Artwork ID"]).toBe("GAWID-00100539");
+  });
   it("exports artworks without an image rather than dropping them", () => {
     expect(artworkExportRows([{ ...artwork, artwork_images: [] }])).toHaveLength(1);
     expect(artworkExportRows([{ ...artwork, artwork_images: [] }])[0]["Image filenames"]).toBe("");

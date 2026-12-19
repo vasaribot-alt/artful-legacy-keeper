@@ -1,3 +1,5 @@
+import { CollectorArtworkIdentity } from "@/components/ArtworkIdentityMatch";
+import { artworkNumber } from "@/lib/artworkIdentity";
 import { TimeBasedMediaFields } from "@/components/TimeBasedMediaFields";
 import { ArtworkImageDropzone } from "@/components/ArtworkImageDropzone";
 import { cleanTimeBasedDetails, isTimeBasedType, type TimeBasedDetails } from "@/lib/timeBasedMedia";
@@ -129,6 +131,8 @@ const ArtworkDetail = () => {
   const [buyerName, setBuyerName] = useState("");
   const [soldDate, setSoldDate] = useState<Date | undefined>(undefined);
   const [selectedExhibitionIds, setSelectedExhibitionIds] = useState<string[]>([]);
+  const [identityWork, setIdentityWork] = useState<{ global_artwork_id: number; canonical_global_artwork_id: number | null }>({ global_artwork_id: 0, canonical_global_artwork_id: null });
+  const [recordRole, setRecordRole] = useState("");
   const [globalArtworkId, setGlobalArtworkId] = useState<number>(0);
   const [selectedCatalogueIds, setSelectedCatalogueIds] = useState<string[]>([]);
   const [verificationStatus, setVerificationStatus] = useState<string>("pending");
@@ -231,6 +235,13 @@ const ArtworkDetail = () => {
     artistProofs, exhibitionHistory, provenance, artistName, artistNationality, editionNumber, status, buyerName, soldDate,
     selectedExhibitionIds, selectedCatalogueIds, newImages, deletedImageIds, imagesReordered, newDocuments, deletedDocIds, loading]);
 
+  const refreshArtworkIdentity = async () => {
+    const { data, error } = await supabase.from("artworks").select("global_artwork_id,canonical_global_artwork_id").eq("id", id!).eq("owner_id", currentUserId!).eq("role_context", "collector").single();
+    if (error) { toast.error("Could not refresh the artwork number"); return; }
+    setIdentityWork(data);
+    setGlobalArtworkId(artworkNumber(data) || 0);
+  };
+
   const loadArtwork = async () => {
     setLoading(true);
     const { data: { user } } = await supabase.auth.getUser();
@@ -246,7 +257,9 @@ const ArtworkDetail = () => {
     setProtectedDisplay(Boolean((data as any).protected_display));
     setTitle(data.title);
 
-    setGlobalArtworkId(data.global_artwork_id);
+    setGlobalArtworkId(artworkNumber(data) || 0);
+    setIdentityWork(data);
+    setRecordRole(data.role_context);
     setArtworkType(data.artwork_type || "");
     setMedium(data.medium || "");
     setYear(data.year ? String(data.year) : "");
@@ -698,6 +711,7 @@ const ArtworkDetail = () => {
       </header>
 
       <main className="max-w-3xl mx-auto px-6 py-8 space-y-6">
+        {id && ownerId && <CollectorArtworkIdentity artworkId={id} userId={currentUserId} ownerId={ownerId} roleContext={recordRole} work={identityWork} onChanged={refreshArtworkIdentity} />}
         {/* Photos */}
         <div>
           <Label className="mb-2 block text-base font-medium">{artworkType === "Video art" ? "Still images (optional)" : "Photos"}</Label>

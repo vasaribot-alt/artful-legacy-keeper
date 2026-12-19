@@ -475,6 +475,58 @@ export type Database = {
           },
         ]
       }
+      artwork_identity_requests: {
+        Row: {
+          artist_artwork_id: string
+          artist_id: string
+          collector_artwork_id: string
+          collector_details: NonNullable<Json>
+          collector_id: string
+          created_at: string
+          decided_at: string | null
+          id: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          artist_artwork_id: string
+          artist_id: string
+          collector_artwork_id: string
+          collector_details: NonNullable<Json>
+          collector_id: string
+          created_at?: string
+          decided_at?: string | null
+          id?: string
+          status?: string
+        }
+        Update: {
+          artist_artwork_id?: string
+          artist_id?: string
+          collector_artwork_id?: string
+          collector_details?: NonNullable<Json>
+          collector_id?: string
+          created_at?: string
+          decided_at?: string | null
+          id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "artwork_identity_requests_artist_artwork_id_fkey"
+            columns: ["artist_artwork_id"]
+            isOneToOne: false
+            referencedRelation: "artworks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "artwork_identity_requests_collector_artwork_id_fkey"
+            columns: ["collector_artwork_id"]
+            isOneToOne: true
+            referencedRelation: "artworks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       artwork_images: {
         Row: {
           artwork_id: string
@@ -719,12 +771,14 @@ export type Database = {
           appraised_at: string | null
           appraised_by: string | null
           appraised_value: number | null
+          artist_artwork_id: string | null
           artist_name: string | null
           artist_nationality: string | null
           artist_proofs: number | null
           artwork_location: string | null
           artwork_type: string | null
           buyer_name: string | null
+          canonical_global_artwork_id: number | null
           catalogue_number: string | null
           cr_number: number | null
           created_at: string
@@ -790,12 +844,14 @@ export type Database = {
           appraised_at?: string | null
           appraised_by?: string | null
           appraised_value?: number | null
+          artist_artwork_id?: string | null
           artist_name?: string | null
           artist_nationality?: string | null
           artist_proofs?: number | null
           artwork_location?: string | null
           artwork_type?: string | null
           buyer_name?: string | null
+          canonical_global_artwork_id?: number | null
           catalogue_number?: string | null
           cr_number?: number | null
           created_at?: string
@@ -860,12 +916,14 @@ export type Database = {
           appraised_at?: string | null
           appraised_by?: string | null
           appraised_value?: number | null
+          artist_artwork_id?: string | null
           artist_name?: string | null
           artist_nationality?: string | null
           artist_proofs?: number | null
           artwork_location?: string | null
           artwork_type?: string | null
           buyer_name?: string | null
+          canonical_global_artwork_id?: number | null
           catalogue_number?: string | null
           cr_number?: number | null
           created_at?: string
@@ -923,7 +981,15 @@ export type Database = {
           width?: number | null
           year?: number | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "artworks_artist_artwork_id_fkey"
+            columns: ["artist_artwork_id"]
+            isOneToOne: false
+            referencedRelation: "artworks"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       catalogues: {
         Row: {
@@ -4256,6 +4322,10 @@ export type Database = {
           invite_id: string
         }[]
       }
+      decide_artwork_identity: {
+        Args: { _approve: boolean; _request_id: string }
+        Returns: undefined
+      }
       find_artist_by_email: { Args: { _email: string }; Returns: string }
       find_registrar_by_email: { Args: { _email: string }; Returns: string }
       get_artist_archive_usage: {
@@ -4629,6 +4699,10 @@ export type Database = {
         }[]
       }
       partner_org_tree_ids: { Args: { _root: string }; Returns: string[] }
+      propose_artwork_identity: {
+        Args: { _artist_number: number; _collector_artwork_id: string }
+        Returns: undefined
+      }
       record_tracked_link_click: {
         Args: {
           _code: string

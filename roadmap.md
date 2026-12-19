@@ -1,3 +1,9 @@
+## Artist-approved artwork identity (2026-12-19)
+- [x] Add secure collector proposals and artist approval, preserving original record numbers and private records; rollback-only database assertions passed for pending, rejection, approval and unauthorised decisions.
+- [x] Add collector viewing/editing proposal controls and paginated artist review; approved numbers used in viewing, exports, photo labels and correspondence suggestions. Artist-only edition and exhibition catalogue numbers remain their original artist GAWID.
+- [x] Eighteen targeted tests and build passed; real collector view/edit screens checked, simulated submission retained unsaved edits, and simulated pending state retained the original number. Existing paintings and requests unchanged. Artist account end-to-end was not exercised; server approval safeguards ran in rollback-only database tests.
+- [ ] Review found an empty-database replay limitation: applied migration 0031 includes account-dependent rollback assertions. Current Cloud deployment passed, but a fresh copy without artist and collector accounts would fail that historical check. Repair waits on a supported applied-history correction path; do not hand-edit protected migration history.
+
 ## Collector artist-led display (2026-12-08)
 - [x] Add collector ordering by artist, title or newest year, highlighting the artist when selected across grid/list and artwork viewing; saved per owner in this browser.
 - [x] Add optional artist nationality to collector add/edit forms and displays; saved and reloaded through a temporary collector account.

@@ -1,3 +1,5 @@
+import { CollectorArtworkIdentity } from "@/components/ArtworkIdentityMatch";
+import { artworkNumber, formatArtworkNumber } from "@/lib/artworkIdentity";
 import { useEffect, useState, useCallback } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -23,6 +25,7 @@ const ArtworkView = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { formatDims: formatDimensionsFn } = useUnitPreference();
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [artwork, setArtwork] = useState<any>(null);
   const [artistFirst, setArtistFirst] = useState(false);
@@ -88,6 +91,7 @@ const ArtworkView = () => {
     const { data, error } = await supabase.from("artworks").select("*").eq("id", id!).single();
     if (error || !data) { navigate("/dashboard"); return; }
     setArtwork(data);
+    setCurrentUserId(user.id);
 
     const { data: imgs } = await supabase
       .from("artwork_images")
@@ -275,10 +279,12 @@ const ArtworkView = () => {
               )}
               {artwork.global_artwork_id && (
                 <p className="text-xs text-muted-foreground font-mono mt-1.5">
-                  GAWID-{artwork.global_artwork_id}
+                  {formatArtworkNumber(artworkNumber(artwork))}
                 </p>
               )}
             </div>
+
+            <CollectorArtworkIdentity artworkId={artwork.id} userId={currentUserId} ownerId={artwork.owner_id} roleContext={artwork.role_context} work={artwork} onChanged={loadData} />
 
             {/* Key details */}
             <div className="space-y-2">

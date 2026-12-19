@@ -1,3 +1,4 @@
+import { artworkNumber } from "@/lib/artworkIdentity";
 import * as XLSX from "xlsx";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
@@ -26,7 +27,7 @@ export function artworkExportRows(artworks: ExportArtwork[]) {
     const paths = images.map(i => i.storage_path);
     if (!paths.length && a.image_url) paths.push(a.image_url);
     return {
-      "Artwork ID": `GAWID-${String(a.global_artwork_id).padStart(8, "0")}`,
+      "Artwork ID": `GAWID-${String(artworkNumber(a)).padStart(8, "0")}`,
       "Catalogue number": a.catalogue_number || "",
       "CR number": a.cr_number ?? "",
       Title: a.title,
@@ -82,7 +83,7 @@ export function createArtworkExport(artworks: ExportArtwork[], format: "csv" | "
   const book = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(book, sheet, "Artworks");
   const images = artworks.flatMap(a => a.artwork_images.map(i => ({
-    "Artwork ID": `GAWID-${String(a.global_artwork_id).padStart(8, "0")}`,
+    "Artwork ID": `GAWID-${String(artworkNumber(a)).padStart(8, "0")}`,
     Title: a.title, "Image filename": imageFilename(i.storage_path), "Web address": imageWebAddress(i.storage_path), "Storage path": i.storage_path, "Display order": i.display_order,
   })));
   if (images.length) XLSX.utils.book_append_sheet(book, XLSX.utils.json_to_sheet(images), "Images");

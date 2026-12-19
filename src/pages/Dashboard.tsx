@@ -1,3 +1,4 @@
+import { ArtistArtworkIdentityInbox } from "@/components/ArtworkIdentityMatch";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
@@ -554,6 +555,7 @@ const Dashboard = () => {
       </div>
       {activeRole === "artist" && user && (
         <div className="max-w-6xl mx-auto px-6 pt-6">
+          <ArtistArtworkIdentityInbox userId={user.id} />
           <WebsiteReminder userId={user.id} />
           {!loading && (
             <ArtistFirstSteps userId={user.id} artworkCount={artworks.length} onAddArtwork={() => setDialogOpen(true)} />

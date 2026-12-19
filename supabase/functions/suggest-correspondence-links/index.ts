@@ -30,7 +30,7 @@ Deno.serve(async (req) => {
     const importId = typeof body?.import_id === "string" ? body.import_id : null;
 
     const [{ data: artworks }, { data: exhibitions }] = await Promise.all([
-      supabase.from("artworks").select("id, title, global_artwork_id").eq("owner_id", user.id),
+      supabase.from("artworks").select("id, title, global_artwork_id, canonical_global_artwork_id").eq("owner_id", user.id),
       supabase.from("exhibitions").select("id, title, venue").eq("user_id", user.id),
     ]);
 
@@ -59,7 +59,7 @@ Deno.serve(async (req) => {
 
     const artworkTargets = (artworks ?? [])
       .filter((a) => a.title && norm(a.title).length >= 5)
-      .map((a) => ({ id: a.id, needle: norm(a.title), gawid: a.global_artwork_id }));
+      .map((a) => ({ id: a.id, needle: norm(a.title), gawids: [a.canonical_global_artwork_id, a.global_artwork_id].filter((number) => number != null) }));
     const exhibitionTargets = (exhibitions ?? [])
       .filter((e) => e.title && norm(e.title).length >= 5)
       .map((e) => ({ id: e.id, needle: norm(e.title) }));
@@ -73,7 +73,7 @@ Deno.serve(async (req) => {
       for (const t of artworkTargets) {
         const inText = haystack.includes(t.needle);
         const inFile = fileNames.some((f) => f.includes(t.needle));
-        const byId = t.gawid ? haystack.includes(String(t.gawid)) : false;
+        const byId = t.gawids.some((number) => haystack.includes(String(number)));
         if (!inText && !inFile && !byId) continue;
         rows.push({
           message_id: m.id,

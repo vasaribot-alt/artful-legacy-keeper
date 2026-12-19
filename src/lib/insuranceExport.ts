@@ -1,3 +1,4 @@
+import { artworkNumber } from "@/lib/artworkIdentity";
 import * as XLSX from "xlsx";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -113,6 +114,7 @@ export async function exportInsuranceSchedule({
         "id",
         "owner_id",
         "global_artwork_id",
+        "canonical_global_artwork_id",
         "cr_number",
         "catalogue_number",
         "artist_name",
@@ -200,8 +202,8 @@ export async function exportInsuranceSchedule({
   const rows = ordered.map((a: any) => {
     const images = imagesByArtwork.get(a.id) || [];
     const stockNumber =
-      a.global_artwork_id != null
-        ? `GAWID-${String(a.global_artwork_id).padStart(8, "0")}`
+      artworkNumber(a) != null
+        ? `GAWID-${String(artworkNumber(a)).padStart(8, "0")}`
         : a.catalogue_number || "";
     const dimensions = a.dimensions || fmtDims(a.height, a.width, a.depth);
     const edition =
