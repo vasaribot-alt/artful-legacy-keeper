@@ -41,6 +41,7 @@ export function CollectorArtworkIdentity({ artworkId, userId, ownerId, roleConte
 }) {
   const [artist, setArtist] = useState("");
   const [shareName, setShareName] = useState(false);
+  const [allowPhotoCopy, setAllowPhotoCopy] = useState(false);
   const [provenance, setProvenance] = useState("");
   const client = useQueryClient();
   const eligible = userId === ownerId && roleContext === "collector";
@@ -58,8 +59,8 @@ export function CollectorArtworkIdentity({ artworkId, userId, ownerId, roleConte
   const propose = useMutation({
     mutationFn: async () => {
       if (!selectedArtist) throw new Error("Choose the artist who made this work.");
-      const { error } = await supabase.rpc("send_collector_verification", {
-        _collector_artwork_id: artworkId, _artist_id: selectedArtist, _share_name: shareName, _provenance: provenance,
+      const { error } = await supabase.rpc("send_collector_verification_with_photo", {
+        _collector_artwork_id: artworkId, _artist_id: selectedArtist, _share_name: shareName, _provenance: provenance, _allow_photo_copy: allowPhotoCopy,
       });
       if (error) throw error;
     },
@@ -86,6 +87,8 @@ export function CollectorArtworkIdentity({ artworkId, userId, ownerId, roleConte
           <Label htmlFor={`identity-provenance-${artworkId}`}>Provenance to share with the artist (optional)</Label>
           <Input id={`identity-provenance-${artworkId}`} autoComplete="off" maxLength={4000} value={provenance} onChange={e => setProvenance(e.target.value)} placeholder="For example: acquired from the artist’s gallery in 2019" />
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={shareName} onChange={e => setShareName(e.target.checked)} />Share my name with the artist</label>
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={allowPhotoCopy} onChange={e => setAllowPhotoCopy(e.target.checked)} />Allow the artist to copy my shared photograph into their catalogue</label>
+          <p className="text-xs text-muted-foreground">This permission is optional. The artist may keep a separate copy for a new catalogue work and later replace it with their own photograph. New copies start with photo protection enabled; the artist controls whether to show them publicly. Only allow this if you have permission to share the photograph for this use.</p>
           <p className="text-xs text-muted-foreground">Sending shares the saved title, year, medium, support, dimensions and an available unprotected photo, plus only the provenance and name you choose to share here. Prices and private ownership notes are not shared. Save artwork changes before sending.</p>
           <Button onClick={() => propose.mutate()} disabled={propose.isPending || !selectedArtist}>{propose.isPending ? "Sending…" : "Send work to artist"}</Button>
         </>}
@@ -132,9 +135,10 @@ function ArtistVerificationReview({ request, userId }: { request: IdentityReques
   const [selected, setSelected] = useState("");
   const [manualSearch, setManualSearch] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [usePhoto, setUsePhoto] = useState(false);
   const navigate = useNavigate();
   const client = useQueryClient();
-  const details = request.collector_details as Record<string, string | number | null>;
+  const details = request.collector_details as Record<string, string | number | boolean | null>;
   const catalogue = useInfiniteQuery({
     queryKey: ["identity-catalogue", userId, search], initialPageParam: 0,
     enabled: manualSearch && !!catalogueSearchFilter(search),
@@ -157,6 +161,15 @@ function ArtistVerificationReview({ request, userId }: { request: IdentityReques
         return null;
       }
       if (!selected && !adding) throw new Error("Choose an existing work or add this as a new work.");
+      if (adding && usePhoto) {
+        const { data, error } = await supabase.functions.invoke("copy-collector-photo", { body: { request_id: request.id } });
+        if (error) {
+          const body = await (error as { context?: Response }).context?.json?.().catch(() => null);
+          throw new Error(typeof body?.error === "string" ? body.error : "Could not confirm the photograph was saved. Refresh the request status before trying again.");
+        }
+        if (!data?.artwork_id) throw new Error("Could not confirm the new work was saved. Please refresh the request status before trying again.");
+        return data.artwork_id as string;
+      }
       const { data, error } = await supabase.rpc("verify_collector_artwork", { _request_id: request.id, _artist_artwork_id: adding ? null : selected });
       if (error) throw error;
       return data;
@@ -165,6 +178,8 @@ function ArtistVerificationReview({ request, userId }: { request: IdentityReques
       toast.success(approve ? "Work verified with your GAWID" : "Request declined");
       void client.invalidateQueries({ queryKey: ["artwork-identity"] });
       void client.invalidateQueries({ queryKey: ["identity-catalogue"] });
+      void client.invalidateQueries({ queryKey: ["artworks"] });
+      void client.invalidateQueries({ queryKey: ["storage-status"] });
       if (approve && adding && id) navigate(`/artwork/${id}`);
     },
     onError: (e: Error) => toast.error(e.message),
@@ -229,7 +244,13 @@ function ArtistVerificationReview({ request, userId }: { request: IdentityReques
     </div>}
     </div>}
     <label className="flex gap-2 items-center text-sm"><input type="radio" name={`catalogue-${request.id}`} checked={adding} onChange={() => setAdding(true)} />Not yet in my catalogue — add this as a new work</label>
-    {adding && <p className="text-xs text-muted-foreground">Verification creates a private catalogue record using the submitted title, year, medium, support and dimensions. You will then open it to correct or complete details and add your own photographs. The collector’s photo remains in this request, not copied into your archive.</p>}
+    {adding && <div className="space-y-2">
+      <p className="text-xs text-muted-foreground">Verification creates a catalogue record using the submitted title, year, medium, support and dimensions. You can then correct or complete details and add your own photographs.</p>
+      {image && details.allow_photo_copy === true ? <>
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={usePhoto} disabled={decision.isPending} onChange={e => setUsePhoto(e.target.checked)} />Use the collector’s photograph for this new work</label>
+        <p className="text-xs text-muted-foreground">The collector permitted copying. A separate copy counts toward your storage allowance and stays out of public image views until you choose to prepare a preview or remove protection in the editor. You can replace it with your own photograph later; your GAWID and the collector’s original photograph stay unchanged.</p>
+      </> : <p className="text-xs text-muted-foreground">{image ? "The collector has not permitted copying this photograph. It stays in the request; you can add your own photograph." : "No photograph is available to copy. You can add your own photograph."}</p>}
+    </div>}
     <p className="text-xs text-muted-foreground">Verify only if you recognise this as your work. This records your verification of the identity match, not an independent certificate of authenticity.</p>
     <div className="flex flex-wrap gap-2"><Button disabled={decision.isPending || (!selected && !adding)} onClick={() => decision.mutate(true)}>{decision.isPending ? "Saving…" : adding ? "Add to my catalogue and verify" : "Verify selected work"}</Button><Button variant="outline" disabled={decision.isPending} onClick={() => decision.mutate(false)}>Decline request</Button></div>
   </article>;

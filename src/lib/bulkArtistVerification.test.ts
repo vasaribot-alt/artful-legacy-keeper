@@ -40,7 +40,7 @@ describe("sending several collector works to an artist", () => {
     expect((await sendBulkVerification([two], {}, false)).sent).toEqual([]);
     expect(mock.rpc).not.toHaveBeenCalled();
     await sendBulkVerification([two], { [two.key]: "other" }, false);
-    expect(mock.rpc).toHaveBeenCalledWith("send_collector_verification", expect.objectContaining({ _artist_id: "other" }));
+    expect(mock.rpc).toHaveBeenCalledWith("send_collector_verification_with_photo", expect.objectContaining({ _artist_id: "other" }));
   });
 
   it("sends nothing for an artist the collector left out or who is not registered", async () => {
@@ -51,7 +51,7 @@ describe("sending several collector works to an artist", () => {
 
   it("keeps the collector's name private unless shared, and adds no provenance", async () => {
     await sendBulkVerification([group([fredrik], ["a"])], {}, false);
-    expect(mock.rpc).toHaveBeenCalledWith("send_collector_verification", { _collector_artwork_id: "a", _artist_id: "fredrik", _share_name: false, _provenance: "" });
+    expect(mock.rpc).toHaveBeenCalledWith("send_collector_verification_with_photo", { _collector_artwork_id: "a", _artist_id: "fredrik", _share_name: false, _provenance: "", _allow_photo_copy: false });
   });
 
   it("continues after a refused work and reports it", async () => {
@@ -60,4 +60,10 @@ describe("sending several collector works to an artist", () => {
     expect(result.sent.map(w => w.id)).toEqual(["b"]);
     expect(result.failed).toEqual([expect.objectContaining({ message: "This work is already awaiting the artist" })]);
   });
+  it("passes explicit photograph permission to every work in a bulk send", async () => {
+    await sendBulkVerification([group([fredrik])], {}, false, undefined, true);
+    expect(mock.rpc).toHaveBeenCalledTimes(2);
+    for (const [, args] of mock.rpc.mock.calls) expect(args._allow_photo_copy).toBe(true);
+  });
+
 });

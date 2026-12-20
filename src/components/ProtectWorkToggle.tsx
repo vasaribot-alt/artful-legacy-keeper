@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { ShieldCheck, Loader2 } from "lucide-react";
@@ -9,13 +10,16 @@ interface Props {
   artworkId: string;
   value: boolean;
   onChange: (next: boolean) => void;
+  hasProtectedPreview?: boolean;
 }
 
 /**
  * Per-work protection. When on, the full photo stays in the archive and the
  * public only sees a small watermarked version.
  */
-const ProtectWorkToggle = ({ artworkId, value, onChange }: Props) => {
+const ProtectWorkToggle = ({ artworkId, value, onChange, hasProtectedPreview = true }: Props) => {
+  const [previewPrepared, setPreviewPrepared] = useState(false);
+  const missingPreview = value && !hasProtectedPreview && !previewPrepared;
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
 
@@ -29,6 +33,7 @@ const ProtectWorkToggle = ({ artworkId, value, onChange }: Props) => {
       if (failed > 0) {
         toast.error(`${failed} photo${failed === 1 ? "" : "s"} could not be prepared. Please try again.`);
       } else {
+        if (next) setPreviewPrepared(true);
         onChange(next);
         toast.success(
           next
@@ -54,8 +59,7 @@ const ProtectWorkToggle = ({ artworkId, value, onChange }: Props) => {
           <div>
             <Label className="text-sm font-medium">Protect this work</Label>
             <p className="text-[12px] text-muted-foreground mt-1 leading-relaxed">
-              The full photo stays in the archive. Publicly, only a small version with your
-              name and the GAWID across it is shown.
+              {missingPreview ? "This photograph has no public preview yet. You can keep it that way, or prepare a small watermarked preview below." : "The full photo stays in the archive. Publicly, only a small version with your name and the GAWID across it is shown."}
             </p>
             <p className="text-[11px] text-muted-foreground mt-2 leading-relaxed">
               Anything a browser can display can still be copied or read by AI crawlers.
@@ -75,6 +79,7 @@ const ProtectWorkToggle = ({ artworkId, value, onChange }: Props) => {
         </div>
 
       </div>
+      {missingPreview && <Button className="mt-3" variant="outline" disabled={busy} onClick={() => toggle(true)}>{busy ? "Preparing preview…" : "Prepare a public watermarked preview"}</Button>}
     </div>
   );
 };

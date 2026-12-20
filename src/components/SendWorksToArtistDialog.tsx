@@ -12,11 +12,12 @@ export function SendWorksToArtistDialog({ open, onOpenChange, works, userId }: {
 }) {
   const [choices, setChoices] = useState<Record<string, string>>({});
   const [shareName, setShareName] = useState(false);
+  const [allowPhotoCopy, setAllowPhotoCopy] = useState(false);
   const [progress, setProgress] = useState(0);
   const [result, setResult] = useState<BulkResult | null>(null);
   const client = useQueryClient();
   const ids = works.map(w => w.id).sort().join(",");
-  useEffect(() => { if (open) { setChoices({}); setShareName(false); setResult(null); setProgress(0); } }, [open, ids]);
+  useEffect(() => { if (open) { setChoices({}); setShareName(false); setAllowPhotoCopy(false); setResult(null); setProgress(0); } }, [open, ids]);
   const plan = useQuery({
     queryKey: ["bulk-identity-plan", userId, ids], enabled: open && works.length > 0, staleTime: 0, gcTime: 0,
     queryFn: () => planBulkVerification(works, userId),
@@ -25,7 +26,7 @@ export function SendWorksToArtistDialog({ open, onOpenChange, works, userId }: {
   const ready = groups.filter(g => chosenArtist(g, choices));
   const total = ready.reduce((sum, g) => sum + g.works.length, 0);
   const send = useMutation({
-    mutationFn: () => sendBulkVerification(ready, choices, shareName, setProgress),
+    mutationFn: () => sendBulkVerification(ready, choices, shareName, setProgress, allowPhotoCopy),
     onSuccess: (outcome) => { setResult(outcome); void client.invalidateQueries({ queryKey: ["artwork-identity"] }); },
   });
   return <Dialog open={open} onOpenChange={next => { if (!send.isPending) onOpenChange(next); }}>
@@ -63,6 +64,8 @@ export function SendWorksToArtistDialog({ open, onOpenChange, works, userId }: {
           {plan.data.unnamed.length > 0 && <li>{count(plan.data.unnamed.length)} without an artist name — left out.</li>}
         </ul>}
         <label className="flex items-center gap-2"><input type="checkbox" checked={shareName} onChange={e => setShareName(e.target.checked)} />Share my name with the artist</label>
+        <label className="flex items-center gap-2"><input type="checkbox" checked={allowPhotoCopy} onChange={e => setAllowPhotoCopy(e.target.checked)} />Allow the artist to copy my shared photographs into their catalogue</label>
+        <p className="text-xs text-muted-foreground">Optional permission for the photographs sent with these works: the artist may use a separate copy for a new catalogue work, then replace it with their own. Copies start with photo protection enabled; the artist controls public display. Only allow this if you have permission to share the photographs for this use.</p>
         <p className="text-xs text-muted-foreground">Sending shares each work’s saved title, year, medium, support, dimensions and an available unprotected photo. Prices and private ownership notes are not shared. To add provenance, send that work on its own from its page.</p>
       </div>}
       <DialogFooter>

@@ -26,7 +26,7 @@ describe("artwork matching controls", () => {
   expect(screen.queryByLabelText("Artist’s GAWID number")).not.toBeInTheDocument();
   fireEvent.change(screen.getByLabelText("Provenance to share with the artist (optional)"), { target: { value: "Acquired from the gallery" } });
   fireEvent.click(send);
-  await waitFor(() => expect(mock.rpc).toHaveBeenCalledWith("send_collector_verification", { _collector_artwork_id: "collector-work", _artist_id: "artist", _share_name: false, _provenance: "Acquired from the gallery" }));
+  await waitFor(() => expect(mock.rpc).toHaveBeenCalledWith("send_collector_verification_with_photo", { _collector_artwork_id: "collector-work", _artist_id: "artist", _share_name: false, _provenance: "Acquired from the gallery", _allow_photo_copy: false }));
  });
  it("shows only a temporary collection reference while awaiting artist approval", async () => {
   mock.rows = [{ status: "pending" }]; show(<CollectorArtworkIdentity {...props} />);
@@ -115,7 +115,7 @@ describe("artwork matching controls", () => {
   expect(screen.getByLabelText("Share my name with the artist")).not.toBeChecked();
   fireEvent.click(screen.getByLabelText("Share my name with the artist"));
   fireEvent.click(send);
-  await waitFor(() => expect(mock.rpc).toHaveBeenCalledWith("send_collector_verification", { _collector_artwork_id: "collector-work", _artist_id: "artist", _share_name: true, _provenance: "" }));
+  await waitFor(() => expect(mock.rpc).toHaveBeenCalledWith("send_collector_verification_with_photo", { _collector_artwork_id: "collector-work", _artist_id: "artist", _share_name: true, _provenance: "", _allow_photo_copy: false }));
  });
 
  it("searches the artist's catalogue by title or series", async () => {
@@ -167,4 +167,49 @@ describe("artwork matching controls", () => {
   await screen.findByRole("button", { name: "Decline request" });
   expect(screen.queryByRole("button", { name: "Suggest matches from the photograph" })).not.toBeInTheDocument();
  });
+ it("requires explicit collector permission to copy a photograph", async () => {
+  show(<CollectorArtworkIdentity {...props} />);
+  const send = await screen.findByRole("button", { name: "Send work to artist" });
+  const consent = screen.getByLabelText("Allow the artist to copy my shared photograph into their catalogue");
+  expect(consent).not.toBeChecked();
+  fireEvent.click(consent);
+  fireEvent.click(send);
+  await waitFor(() => expect(mock.rpc).toHaveBeenCalledWith("send_collector_verification_with_photo", expect.objectContaining({ _allow_photo_copy: true, _share_name: false })));
+ });
+ it("offers optional photo reuse only for an explicitly added new work with permission", async () => {
+  mock.rows = [{ id: "request", status: "pending", collector_details: { title: "New work", image_path: "c/photo.png", allow_photo_copy: true } }];
+  mock.invoke.mockResolvedValue({ data: { artwork_id: "new-artist-work" }, error: null });
+  show(<ArtistArtworkIdentityInbox userId="artist" />);
+  await screen.findByRole("button", { name: "Verify selected work" });
+  expect(screen.queryByLabelText("Use the collector’s photograph for this new work")).not.toBeInTheDocument();
+  fireEvent.click(screen.getByLabelText("Not yet in my catalogue — add this as a new work"));
+  const reuse = screen.getByLabelText("Use the collector’s photograph for this new work");
+  expect(reuse).not.toBeChecked();
+  fireEvent.click(reuse);
+  fireEvent.click(screen.getByRole("button", { name: "Add to my catalogue and verify" }));
+  await waitFor(() => expect(mock.invoke).toHaveBeenCalledWith("copy-collector-photo", { body: { request_id: "request" } }));
+  expect(mock.rpc).not.toHaveBeenCalledWith("verify_collector_artwork", expect.anything());
+ });
+ it("does not copy an old request’s photo without collector permission", async () => {
+  mock.rows = [{ id: "request", status: "pending", collector_details: { title: "Old work", image_path: "c/photo.png" } }];
+  show(<ArtistArtworkIdentityInbox userId="artist" />);
+  fireEvent.click(await screen.findByLabelText("Not yet in my catalogue — add this as a new work"));
+  expect(screen.queryByLabelText("Use the collector’s photograph for this new work")).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Add to my catalogue and verify" }));
+  await waitFor(() => expect(mock.rpc).toHaveBeenCalledWith("verify_collector_artwork", { _request_id: "request", _artist_artwork_id: null }));
+  expect(mock.invoke).not.toHaveBeenCalled();
+ });
+ it("does not reuse a collector photo when the artist chooses an existing work instead", async () => {
+  mock.rows = [{ id: "request", status: "pending", collector_details: { title: "New work", image_path: "c/photo.png", allow_photo_copy: true } }];
+  show(<ArtistArtworkIdentityInbox userId="artist" />);
+  fireEvent.click(await screen.findByLabelText("Not yet in my catalogue — add this as a new work"));
+  fireEvent.click(screen.getByLabelText("Use the collector’s photograph for this new work"));
+  fireEvent.click(screen.getByRole("button", { name: "Search my catalogue manually" }));
+  fireEvent.change(screen.getByPlaceholderText("Search by title or series"), { target: { value: "Window" } });
+  fireEvent.click(await screen.findByRole("radio", { name: /Untitled window/ }));
+  fireEvent.click(screen.getByRole("button", { name: "Verify selected work" }));
+  await waitFor(() => expect(mock.rpc).toHaveBeenCalledWith("verify_collector_artwork", { _request_id: "request", _artist_artwork_id: "artist-work" }));
+  expect(mock.invoke).not.toHaveBeenCalled();
+ });
+
 });

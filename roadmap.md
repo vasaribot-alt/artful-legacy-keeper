@@ -1,3 +1,8 @@
+## Optional collector photograph reuse (2026-12-20)
+- [x] Added explicit collector permission to single and bulk sends and an optional artist choice for a missing catalogue work; old requests have no copying permission.
+- [x] Independent artist-owned copy, quota check and atomic new-work/image verification; confirmed failures clean up, uncertain responses retain copies. Public previews require a separate artist choice. Existing images and GAWIDs are not overwritten.
+- [x] 36 targeted tests passed, rollback-only permission checks passed, build OK; collector, artist and bulk controls browser-checked with simulated sends and copying. No real works sent or verified. Full real photo-copy completion and later replacement were not exercised in an artist account. Review findings addressed: uncertain completion retains uploads; missing previews have an explicit prepare button rather than automatic publication.
+
 ## Manual verification screen (2026-12-19)
 - [x] Hide the full catalogue; photograph suggestions run only on request, never preselect or verify. Manual search is separate and needs a title or series.
 - [x] Eighteen tests passed and build OK. Browser checked with simulated requests: no automatic suggestions, no catalogue fetch until a search term, no preselection, clearing search hides results. No real work sent or verified; Fredrik’s signed-in account not exercised.

@@ -30,3 +30,5 @@
 - Preserve immutable artwork record numbers; artist-approved identity requests alone set the shared GAWID, and all collector number outputs prefer it. This keeps identity consistent without merging private records.
 - New AI calls in backend functions use the Lovable AI Gateway SDK pinned to one version with generated types in supabase/functions/_shared/ai-gateway; existing direct gateway calls stay until they are next changed, to avoid untested rewrites.
 
+
+- Complete collector photo reuse through the authenticated copy service and service-only transactional RPC; preserve explicit collector consent, artist choice, independent files and uncertain-response reconciliation so failed transfers cannot corrupt approved identities.

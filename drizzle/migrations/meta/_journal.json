@@ -246,6 +246,20 @@
       "when": 1797684516306,
       "tag": "0034_require_explicit_verification_sharing",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1797769288223,
+      "tag": "0035_optional_collector_photo_reuse",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1797769407562,
+      "tag": "0036_check_collector_photo_permissions",
+      "breakpoints": true
     }
   ]
 }

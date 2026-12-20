@@ -4336,6 +4336,10 @@ export type Database = {
         }[]
       }
       find_registrar_by_email: { Args: { _email: string }; Returns: string }
+      finish_collector_photo_verification: {
+        Args: { _artist_id: string; _photo_path: string; _request_id: string }
+        Returns: string
+      }
       get_artist_archive_usage: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -4746,6 +4750,16 @@ export type Database = {
       }
       send_collector_verification: {
         Args: {
+          _artist_id: string
+          _collector_artwork_id: string
+          _provenance?: string
+          _share_name?: boolean
+        }
+        Returns: undefined
+      }
+      send_collector_verification_with_photo: {
+        Args: {
+          _allow_photo_copy?: boolean
           _artist_id: string
           _collector_artwork_id: string
           _provenance?: string

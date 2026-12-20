@@ -76,6 +76,7 @@ const acceptedDocTypes = ".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.rtf,.odt,.
 
 interface ArtworkImage {
   id: string;
+  protected_storage_path?: string | null;
   storage_path: string;
   display_order: number;
   publicUrl: string;
@@ -770,6 +771,7 @@ const ArtworkDetail = () => {
               <ProtectWorkToggle
                 artworkId={id}
                 value={protectedDisplay}
+                hasProtectedPreview={visibleExistingImages.every(img => !!img.protected_storage_path)}
                 onChange={setProtectedDisplay}
               />
             </div>

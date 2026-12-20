@@ -55,7 +55,7 @@ export async function planBulkVerification(works: BulkWork[], collectorId: strin
 
 /** Sends each work on its own, so one refusal never stops or hides the others. */
 export async function sendBulkVerification(
-  groups: ArtistGroup[], choices: Record<string, string>, shareName: boolean, onProgress?: (done: number) => void,
+  groups: ArtistGroup[], choices: Record<string, string>, shareName: boolean, onProgress?: (done: number) => void, allowPhotoCopy = false,
 ): Promise<BulkResult> {
   const result: BulkResult = { sent: [], failed: [] };
   let done = 0;
@@ -64,8 +64,8 @@ export async function sendBulkVerification(
     if (!artist) continue;
     for (const work of group.works) {
       try {
-        const { error } = await supabase.rpc("send_collector_verification", {
-          _collector_artwork_id: work.id, _artist_id: artist, _share_name: shareName, _provenance: "",
+        const { error } = await supabase.rpc("send_collector_verification_with_photo", {
+          _collector_artwork_id: work.id, _artist_id: artist, _share_name: shareName, _provenance: "", _allow_photo_copy: allowPhotoCopy,
         });
         if (error) result.failed.push({ work, message: error.message }); else result.sent.push(work);
       } catch (e) {
