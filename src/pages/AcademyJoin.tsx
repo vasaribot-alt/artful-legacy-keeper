@@ -7,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "sonner";
+import type { User } from "@supabase/supabase-js";
 
 const points = [
   { title: "Free for artists", body: "Registration costs nothing, now or later." },
@@ -17,14 +18,45 @@ const points = [
 
 const AcademyJoin = () => {
   const { code = "" } = useParams();
-  const [signedIn, setSignedIn] = useState(false);
+  const [user, setUser] = useState<User | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const signedIn = !!user;
   const [shareName, setShareName] = useState(false);
   const [joined, setJoined] = useState(false);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => setSignedIn(!!data.session));
+    let active = true;
+    const update = (next: User | null) => {
+      if (!active) return;
+      setUser(next);
+      setAuthReady(true);
+      setJoined(false);
+      setShareName(false);
+    };
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => update(session?.user ?? null));
+    supabase.auth.getSession().then(({ data }) => update(data.session?.user ?? null));
+    return () => { active = false; subscription.unsubscribe(); };
   }, []);
 
+  const { data: profile, isError: profileError } = useQuery({
+    queryKey: ["academy-joining-account", user?.id],
+    enabled: !!user,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("profiles").select("full_name").eq("user_id", user!.id).single();
+      if (error) throw error;
+      return data;
+    },
+  });
+  const switchAccount = useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase.auth.signOut({ scope: "local" });
+      if (error) throw error;
+      setUser(null);
+      setJoined(false);
+      setShareName(false);
+    },
+    onError: () => toast.error("Could not sign out. Please try again."),
+  });
   const { data: academy, isLoading } = useQuery({
     queryKey: ["academy-public", code],
     queryFn: async () => {
@@ -39,7 +71,7 @@ const AcademyJoin = () => {
     onError: (e: Error) => toast.error(e.message || "Could not add you to the academy's list"),
   });
 
-  if (isLoading) return null;
+  if (isLoading || !authReady) return <p className="p-6 text-sm text-muted-foreground">Loading academy invitation…</p>;
 
   if (!academy) {
     return (
@@ -77,6 +109,12 @@ const AcademyJoin = () => {
 
         {signedIn ? (
           <div className="border border-border rounded-sm p-6 space-y-4 mb-16">
+            <div className="space-y-2 border-b border-border pb-4">
+              <p className="text-sm">Signed in as <strong>{profile?.full_name || user.email || "your GARF account"}</strong></p>
+              {profile?.full_name && <p className="text-sm text-muted-foreground">{user.email}</p>}
+              <p className="text-sm text-muted-foreground">Joining uses this account, not the artist whose works you were viewing. If this is not your account, sign out before continuing.</p>
+              <Button variant="outline" disabled={switchAccount.isPending || join.isPending} onClick={() => switchAccount.mutate()}>Sign out to use another account</Button>
+            </div>
             {joined ? (
               <p className="text-sm">You are now on {academy.name}'s list of registered students. You can change this at any time on your Artist Profile.</p>
             ) : (
@@ -86,7 +124,8 @@ const AcademyJoin = () => {
                   <Checkbox className="mt-0.5" checked={shareName} onCheckedChange={(v) => setShareName(v === true)} />
                   <span>Let {academy.name} see my name on its list of registered students. It cannot see my works.</span>
                 </label>
-                <Button disabled={join.isPending} onClick={() => join.mutate()}>{join.isPending ? "Saving…" : `Join ${academy.name}'s list`}</Button>
+                {profileError && <p role="alert" className="text-sm">Could not confirm your account name. Please reload before joining.</p>}
+                <Button disabled={join.isPending || switchAccount.isPending || !profile} onClick={() => join.mutate()}>{join.isPending ? "Saving…" : `Join ${academy.name}'s list`}</Button>
               </>
             )}
           </div>
