@@ -33,3 +33,4 @@
 
 - Complete collector photo reuse through the authenticated copy service and service-only transactional RPC; preserve explicit collector consent, artist choice, independent files and uncertain-response reconciliation so failed transfers cannot corrupt approved identities.
 - University research access reads artist data only through access-checked database functions returning a fixed safe column list, never through new read policies on artist tables; this keeps prices, locations and private notes out of reach and lets the artist's approval be the single gate.
+- Museums and art academies share the institution tables and research-access functions, distinguished by an institution kind; kind-specific features (such as student links) check the kind in the database as well as the screen, so one approval and consent path serves both.

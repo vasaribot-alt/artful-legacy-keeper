@@ -1,3 +1,8 @@
+## Museum accounts (2026-12-21)
+- [x] Museums register, are approved by GARF, add employees and ask artists for access exactly like art academies and universities; no student link for museums. 18 tests passed; registration form and museum page checked with simulated data, nothing registered.
+- [ ] A real museum registration, approval and artist request is untested; needs an account that has not already registered an institution.
+- [ ] Museum-specific sharing features: undecided, awaits Jan.
+
 ## Academy student links (2026-12-21)
 - [x] Each approved academy has its own student registration link; students tick a box to share their name; the academy sees totals and agreed names only, never works. Students can stop sharing or leave on their Artist Profile.
 - [ ] Jan to test with Test University: open the link, register a test student, check the list.

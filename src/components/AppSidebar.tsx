@@ -3,6 +3,8 @@ import { NavLink } from "@/components/NavLink";
 import { useLocation, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { fetchMyInstitution, institutionWording } from "@/lib/institutionKind";
 import { toast } from "sonner";
 import { useIsDesktop } from "@/hooks/use-is-desktop";
 
@@ -169,18 +171,18 @@ export function AppSidebar() {
     fetchRoles();
   }, [location.pathname]);
 
-  const switchRole = (role: AppRole) => {
+  const switchRole = (role: AppRole, path?: string) => {
     setActiveRole(role);
     localStorage.setItem("activeRole", role);
     window.dispatchEvent(new Event("role-changed"));
     if (role === "registrar") navigate("/registrar");
     else if (role === "foundation") navigate("/foundation/admin");
     else if (role === "gallery") navigate("/gallery");
-    else if (role === "institution") navigate("/institution");
+    else if (role === "institution") navigate(path ?? "/institution");
     else navigate("/dashboard");
   };
 
-  const addRole = async (newRole: AppRole, label: string) => {
+  const addRole = async (newRole: AppRole, label: string, path?: string) => {
     if (!userId) return;
     const { error } = await supabase
       .from("user_roles")
@@ -195,11 +197,10 @@ export function AppSidebar() {
     }
     setRoles(prev => [...prev, newRole]);
     toast.success(`${label} account added! Switching now.`);
-    switchRole(newRole);
+    switchRole(newRole, path);
   };
 
   const isActive = (path: string) => location.pathname === path;
-  const navItems = getNavItems(activeRole);
   const hasCollector = roles.includes("collector");
   const hasArtist = roles.includes("artist");
   const hasGallery = roles.includes("gallery");
@@ -208,6 +209,15 @@ export function AppSidebar() {
   const canAddArtist = !hasArtist && !hasCollector;
   const canAddGallery = !hasGallery;
   const canAddInstitution = !hasInstitution;
+  const { data: myInstitution } = useQuery({
+    queryKey: ["my-institution", userId],
+    enabled: !!userId && hasInstitution,
+    queryFn: () => fetchMyInstitution(userId!),
+  });
+  const institutionLabel = myInstitution
+    ? institutionWording(myInstitution.kind).plural
+    : hasInstitution && new URLSearchParams(location.search).get("kind") === "museum" ? "Museums" : roleLabels.institution.nav;
+  const navItems = getNavItems(activeRole).map((item) => (item.url === "/institution" ? { ...item, title: institutionLabel } : item));
 
   const handleSignOut = async () => {
     localStorage.removeItem("activeRole");
@@ -234,7 +244,7 @@ export function AppSidebar() {
                   }`}
                 >
                   <RoleIcon className="h-4 w-4 shrink-0" />
-                  {!collapsed && <span>{roleLabels[role].nav}</span>}
+                  {!collapsed && <span>{role === "institution" ? institutionLabel : roleLabels[role].nav}</span>}
                 </button>
               );
             })}
@@ -311,6 +321,14 @@ export function AppSidebar() {
               <SidebarMenuButton onClick={() => addRole("institution", "Art Academies & Universities")}>
                 <Plus className="mr-2 h-4 w-4" />
                 {!collapsed && <span>Add Art Academy / University</span>}
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          )}
+          {canAddInstitution && (
+            <SidebarMenuItem>
+              <SidebarMenuButton onClick={() => addRole("institution", "Museum", "/institution?kind=museum")}>
+                <Plus className="mr-2 h-4 w-4" />
+                {!collapsed && <span>Add Museum Account</span>}
               </SidebarMenuButton>
             </SidebarMenuItem>
           )}

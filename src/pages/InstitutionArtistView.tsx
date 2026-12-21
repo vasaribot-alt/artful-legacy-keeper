@@ -11,7 +11,7 @@ import NotFound from "./NotFound";
 const PAGE = 24;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** Read-only catalogue of an artist who approved this university employee's research request. */
+/** Read-only catalogue of an artist who approved this institution employee's research request. */
 const InstitutionArtistView = () => {
   const { artistId } = useParams();
   const valid = !!artistId && UUID.test(artistId);

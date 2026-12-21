@@ -2834,6 +2834,7 @@ export type Database = {
           decided_at: string | null
           decided_by: string | null
           id: string
+          kind: string
           name: string
           owner_id: string
           status: string
@@ -2849,6 +2850,7 @@ export type Database = {
           decided_at?: string | null
           decided_by?: string | null
           id?: string
+          kind?: string
           name: string
           owner_id: string
           status?: string
@@ -2863,6 +2865,7 @@ export type Database = {
           decided_at?: string | null
           decided_by?: string | null
           id?: string
+          kind?: string
           name?: string
           owner_id?: string
           status?: string
@@ -4935,6 +4938,7 @@ export type Database = {
           country: string
           created_at: string
           id: string
+          kind: string
           name: string
           owner_email: string
           owner_name: string
@@ -4958,6 +4962,7 @@ export type Database = {
           created_at: string
           institution_city: string
           institution_country: string
+          institution_kind: string
           institution_name: string
           institution_website: string
           purpose: string
@@ -5025,6 +5030,7 @@ export type Database = {
         Args: {
           _city: string
           _country: string
+          _kind?: string
           _name: string
           _website: string
         }

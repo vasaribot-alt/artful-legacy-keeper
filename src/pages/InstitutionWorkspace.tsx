@@ -14,18 +14,23 @@ import { toast } from "sonner";
 import { Landmark, Trash2 } from "lucide-react";
 import { formatGar, purposeError, researchAction } from "@/lib/researchAccess";
 import { AcademyStudentsCard } from "@/components/research/AcademyStudentsCard";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { fetchMyInstitution, hasStudentLink, institutionWording, parseInstitutionKind, type InstitutionKind } from "@/lib/institutionKind";
 
 const PAGE = 25;
 
 function RegisterForm({ onDone }: { onDone: () => void }) {
+  const [params] = useSearchParams();
+  const [kind, setKind] = useState<InstitutionKind>(parseInstitutionKind(params.get("kind")));
   const [form, setForm] = useState({ name: "", city: "", country: "", website: "" });
+  const w = institutionWording(kind);
   const register = useMutation({
     mutationFn: async () => {
-      const { error } = await supabase.rpc("register_institution", { _name: form.name, _city: form.city, _country: form.country, _website: form.website });
+      const { error } = await supabase.rpc("register_institution", { _name: form.name, _city: form.city, _country: form.country, _website: form.website, _kind: kind });
       if (error) throw error;
     },
-    onSuccess: () => { toast.success("Art academy or university registered. GARF will review it."); onDone(); },
-    onError: (e: Error) => toast.error(e.message || "Could not register the art academy or university"),
+    onSuccess: () => { toast.success("Registered. GARF will review it."); onDone(); },
+    onError: (e: Error) => toast.error(e.message || "Could not register the institution"),
   });
   const field = (key: keyof typeof form, label: string, placeholder: string) => (
     <div className="space-y-1">
@@ -35,18 +40,25 @@ function RegisterForm({ onDone }: { onDone: () => void }) {
   );
   return (
     <form className="border border-border rounded-sm p-6 space-y-4" onSubmit={(e) => { e.preventDefault(); register.mutate(); }}>
-      <h2 className="text-lg font-medium">Register your art academy or university</h2>
+      <h2 className="text-lg font-medium">Register your {w.the}</h2>
+      <div className="space-y-2">
+        <Label>Type of institution</Label>
+        <RadioGroup value={kind} onValueChange={(v) => setKind(parseInstitutionKind(v))} className="flex flex-wrap gap-6">
+          <div className="flex items-center gap-2"><RadioGroupItem value="academy" id="kind-academy" /><Label htmlFor="kind-academy" className="font-normal">Art academy or university</Label></div>
+          <div className="flex items-center gap-2"><RadioGroupItem value="museum" id="kind-museum" /><Label htmlFor="kind-museum" className="font-normal">Museum</Label></div>
+        </RadioGroup>
+      </div>
       <p className="text-sm text-muted-foreground">
         Register once for the whole institution, then add your colleagues. GARF reviews each registration before access begins.
-        If your art academy or university is already registered, ask the colleague who registered it to add your email address.
+        If your {w.the} is already registered, ask the colleague who registered it to add your email address.
       </p>
-      {field("name", "Name of the art academy or university", "Barcelona Academy of Art")}
+      {field("name", `Name of the ${w.the}`, w.example)}
       <div className="grid sm:grid-cols-2 gap-4">
-        {field("city", "City", "Barcelona")}
-        {field("country", "Country", "Spain")}
+        {field("city", "City", w.city)}
+        {field("country", "Country", w.country)}
       </div>
       {field("website", "Website", "https://")}
-      <Button type="submit" disabled={register.isPending || form.name.trim().length < 2}>{register.isPending ? "Registering…" : "Register art academy or university"}</Button>
+      <Button type="submit" disabled={register.isPending || form.name.trim().length < 2}>{register.isPending ? "Registering…" : `Register ${w.the}`}</Button>
     </form>
   );
 }
@@ -200,25 +212,17 @@ const InstitutionWorkspace = () => {
   const { data: institution, isLoading, error } = useQuery({
     queryKey: ["my-institution", userId],
     enabled: !!userId,
-    queryFn: async () => {
-      const own = await supabase.from("institutions").select("*").eq("owner_id", userId!).maybeSingle();
-      if (own.error) throw own.error;
-      if (own.data) return own.data;
-      const member = await supabase.from("institution_members").select("institution_id").eq("user_id", userId!).order("added_at").limit(1).maybeSingle();
-      if (member.error) throw member.error;
-      if (!member.data) return null;
-      const inst = await supabase.from("institutions").select("*").eq("id", member.data.institution_id).maybeSingle();
-      if (inst.error) throw inst.error;
-      return inst.data;
-    },
+    queryFn: () => fetchMyInstitution(userId!),
   });
+  const [params] = useSearchParams();
+  const title = institution ? institutionWording(institution.kind).plural : parseInstitutionKind(params.get("kind")) === "museum" ? "Museums" : "Art Academies, Universities & Museums";
   const isOwner = !!institution && institution.owner_id === userId;
 
   return (
-    <AppLayout title="Art Academies & Universities">
+    <AppLayout title={title}>
       <div className="max-w-4xl mx-auto p-6 space-y-6">
         {(!userId || isLoading) && <p className="text-sm text-muted-foreground">Loading…</p>}
-        {error && <p className="text-sm text-destructive">Could not load your art academy or university.</p>}
+        {error && <p className="text-sm text-destructive">Could not load your institution.</p>}
         {userId && !isLoading && !error && !institution && <RegisterForm onDone={() => client.invalidateQueries({ queryKey: ["my-institution"] })} />}
         {institution && (
           <>
@@ -231,7 +235,7 @@ const InstitutionWorkspace = () => {
             </div>
             {institution.status === "pending" && <p className="text-sm text-muted-foreground">GARF is reviewing this registration. The artist list opens once it is approved{isOwner ? "; you can already add your colleagues below" : ""}.</p>}
             {institution.status === "declined" && <p className="text-sm text-muted-foreground">GARF has not approved this registration, so research access is not available.</p>}
-            {institution.status === "approved" && <AcademyStudentsCard code={institution.student_link_code} />}
+            {institution.status === "approved" && hasStudentLink(institution.kind) && <AcademyStudentsCard code={institution.student_link_code} />}
             {institution.status === "approved" && <ArtistSearch />}
             {isOwner && <StaffCard institutionId={institution.id} />}
           </>
