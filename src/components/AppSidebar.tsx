@@ -1,4 +1,4 @@
-import { User, Users, Images, FileText, Calendar, ScrollText, LogOut, Layers, Briefcase, BookOpen, Plus, Award, Warehouse, Palette, Archive, FolderSearch, FolderOpen, Camera, UserPlus, Building2, Landmark, TrendingUp, Network, ShieldCheck, Mail, Sparkles, Globe, Linkedin } from "lucide-react";
+import { Heart, User, Users, Images, FileText, Calendar, ScrollText, LogOut, Layers, Briefcase, BookOpen, Plus, Award, Warehouse, Palette, Archive, FolderSearch, FolderOpen, Camera, UserPlus, Building2, Landmark, TrendingUp, Network, ShieldCheck, Mail, Sparkles, Globe, Linkedin } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
 import { useLocation, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -332,6 +332,12 @@ export function AppSidebar() {
               </SidebarMenuButton>
             </SidebarMenuItem>
           )}
+          <SidebarMenuItem>
+            <SidebarMenuButton onClick={() => navigate("/my-gifts")}>
+              <Heart className="mr-2 h-4 w-4" />
+              {!collapsed && <span>My gifts</span>}
+            </SidebarMenuButton>
+          </SidebarMenuItem>
           <SidebarMenuItem>
             <SidebarMenuButton onClick={handleSignOut}>
               <LogOut className="mr-2 h-4 w-4" />

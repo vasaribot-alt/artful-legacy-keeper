@@ -13,7 +13,7 @@ export default function DonateThanks() {
         <h1 className="font-serif text-4xl sm:text-5xl">Thank you for your gift.</h1>
         <p className="mx-auto mt-6 max-w-lg text-base leading-relaxed text-muted-foreground">
           Your support helps secure the long-term preservation of contemporary art.
-          A receipt has been emailed to you. As gifts to a Dutch <em>stichting</em>, donations are not subject to VAT.
+          A thank-you email with your receipt details is on its way. As gifts to a Dutch <em>stichting</em>, donations are not subject to VAT.
         </p>
         {sessionId && (
           <p className="mt-6 text-xs text-muted-foreground">Reference: {sessionId.slice(-12)}</p>
@@ -21,6 +21,9 @@ export default function DonateThanks() {
         <div className="mt-10 flex flex-wrap justify-center gap-3">
           <Button asChild variant="outline">
             <Link to="/">Return home</Link>
+          </Button>
+          <Button asChild variant="outline">
+            <Link to="/my-gifts">My gifts and receipts</Link>
           </Button>
           <Button asChild>
             <Link to="/founding-artists">Explore the registry</Link>

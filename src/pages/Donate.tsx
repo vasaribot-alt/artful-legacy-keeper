@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { ArrowLeft, Heart, ShieldCheck, ArrowRight } from "lucide-react";
 import { DonationCheckout } from "@/components/payments/DonationCheckout";
 import { PaymentTestModeBanner } from "@/components/payments/PaymentTestModeBanner";
+import { stripeEnvironment } from "@/lib/payments";
 
 type Frequency = "one_off" | "monthly";
 
@@ -181,7 +182,7 @@ export default function Donate() {
 
               <p className="mt-4 text-center text-xs leading-relaxed text-muted-foreground">
                 The Global Artist Registry Foundation is a Dutch <em>stichting</em>.
-                Donations are gifts and not subject to VAT. A receipt will be emailed to you.
+                Donations are gifts and not subject to VAT. You will receive a thank-you email with your receipt details.
               </p>
 
               <div className="mt-6 rounded-lg border border-dashed border-border bg-muted/30 p-4 text-center">
@@ -197,15 +198,17 @@ export default function Donate() {
                 </Link>
               </div>
 
-              <div className="mt-6 rounded-lg border border-amber-300/60 bg-amber-50 p-4 text-center">
-                <p className="text-sm text-amber-900">
-                  <strong>Card payments are coming soon.</strong> We are finalising our Stripe connection. In the meantime, please use the bank transfer option below, or check back shortly.
-                </p>
-              </div>
+              {!stripeEnvironment && (
+                <div className="mt-6 rounded-lg border border-amber-300/60 bg-amber-50 p-4 text-center">
+                  <p className="text-sm text-amber-900">
+                    <strong>Card payments are coming soon.</strong> In the meantime, please use the bank transfer option below, or check back shortly.
+                  </p>
+                </div>
+              )}
 
               <div className="mt-4 flex items-center justify-center gap-2 text-xs text-muted-foreground">
                 <ShieldCheck className="h-4 w-4 text-[#7ac143]" />
-                Secure card payments processed by Stripe (available soon)
+                Secure card payments processed by Stripe{!stripeEnvironment && " (available soon)"}
               </div>
 
               <div className="mt-6 rounded-lg border border-border bg-muted/30 p-5">

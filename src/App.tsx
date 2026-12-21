@@ -53,6 +53,7 @@ const Correspondence = lazy(() => import("./pages/Correspondence"));
 const ArtistResearch = lazy(() => import("./pages/ArtistResearch"));
 
 const StorageTiers = lazy(() => import("./pages/StorageTiers"));
+const MyGifts = lazy(() => import("./pages/MyGifts"));
 const Donate = lazy(() => import("./pages/Donate"));
 const Support = lazy(() => import("./pages/Support"));
 const InvitationDownloads = lazy(() => import("./pages/InvitationDownloads"));
@@ -159,6 +160,7 @@ const App = () => (
           <Route path="/research" element={<ArtistResearch />} />
 
           <Route path="/storage-tiers" element={<StorageTiers />} />
+          <Route path="/my-gifts" element={<MyGifts />} />
           <Route path="/portfolios" element={<Portfolios />} />
           <Route path="/portfolio/:id" element={<PortfolioDetail />} />
           <Route path="/portfolio/shared/:token" element={<PortfolioShared />} />

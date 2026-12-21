@@ -1,13 +1,17 @@
 ## Payment review and gap fixes (2026-12-21)
-- [x] Jan: EUR 75 collector gift is voluntary, workspace free; correct "reserved" wording
-- [ ] Stop/keep a monthly or annual gift from the site; "My gifts" page with receipts
-- [ ] Receipts: correct amounts and foundation details; automatic thank-you email (awaiting Jan's answer, building as yes)
-- [ ] Record recurring gifts from donors who are not signed in; mark refunded gifts; wait for delayed payments
-- [ ] Supporter overview counts card gifts and keeps test gifts out of totals
-- [ ] Storage plans: show waiting smaller plan, stop/keep in the site, page updates after payment
-- [ ] Removing an account stops its payments
-- [ ] Remove old unused payment code
-- [ ] Try storage plan purchase/change/stop as a signed-in artist (awaiting Jan's answer on a test account)
+- [x] Jan: EUR 75 collector gift is voluntary, workspace free; "reserved" wording corrected
+- [x] Stop/keep a monthly or annual gift from the site; "My gifts" page with receipts
+- [x] Receipts: correct amounts and foundation details; automatic thank-you email
+- [x] Recurring gifts from guests recorded; refunded one-off gifts marked; delayed payments wait
+- [x] Supporter overview counts card gifts and keeps test gifts out of totals
+- [x] Storage plans: waiting smaller plan shown, stop/keep on the site, page updates after payment
+- [x] Removing an account stops its payments first
+- [x] Old unused payment code removed
+- [x] Tried storage plans and the collector gift with the "GARF Payment Test" account
+- [ ] Jan to confirm the receipt signatory (Ingvar Straume, Secretary and Treasurer)
+- [ ] Jan to try a gift with his own email to see the thank-you email arrive
+- [ ] After go-live: add the "refunded" notice for real payments; refunds of recurring gifts are not marked automatically
+- [ ] Jan may delete the "GARF Payment Test" account under Registered Users when finished
 
 ## Donor payments (2026-12-21)
 - [x] Collector registration and annual-gift page explain that all donation proceeds support contemporary artists’ archives; registration invitation checked in the browser without creating an account.

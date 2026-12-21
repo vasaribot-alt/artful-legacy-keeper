@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { format } from "date-fns";
 import { TrendingUp, Users, Gift, Sparkles, ArrowRight } from "lucide-react";
+import { GIFT_LABEL, countsAsRaised } from "@/lib/planStatus";
 
 interface Application {
   id: string;
@@ -26,6 +27,7 @@ interface Donation {
   currency: string;
   kind: string;
   status: string;
+  environment: string;
   created_at: string;
 }
 
@@ -76,7 +78,8 @@ export default function FundraisingDashboard() {
   }, []);
 
   const stats = useMemo(() => {
-    const paidDonations = donations.filter((d) => d.status === "succeeded" || d.status === "paid");
+    // Real, received gifts only: test gifts and refunded or pending gifts are left out.
+    const paidDonations = donations.filter(countsAsRaised);
     const donationTotal = paidDonations.reduce((s, d) => s + (d.amount_cents || 0), 0) / 100;
 
     const pledgedApps = apps.filter((a) => a.status === "pledged" || a.status === "gifted");
@@ -139,7 +142,7 @@ export default function FundraisingDashboard() {
         id: `d-${d.id}`,
         when: d.created_at,
         label: d.donor_name || d.email || "Anonymous",
-        sub: `Donation · ${d.kind}`,
+        sub: `${GIFT_LABEL[d.kind] ?? "Gift"}${d.environment === "sandbox" ? " · test, not counted" : ""}`,
         amount: d.amount_cents / 100,
         badge: d.status,
       }),

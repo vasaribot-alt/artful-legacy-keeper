@@ -6,7 +6,12 @@ import { StorageUsageMeter } from "@/components/StorageUsageMeter";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/hooks/use-toast";
 import { ArrowLeft, Check, HardDrive, ExternalLink, Loader2 } from "lucide-react";
-import { stripeEnvironment } from "@/lib/payments";
+import { functionErrorMessage, stripeEnvironment } from "@/lib/payments";
+import { isRunning, storagePlanMessage } from "@/lib/planStatus";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
+  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { StoragePlanCheckout } from "@/components/payments/StoragePlanCheckout";
 import { PaymentTestModeBanner } from "@/components/payments/PaymentTestModeBanner";
 import { formatBytes, getStorageStatus, type StorageStatus } from "@/lib/storageQuota";
@@ -27,6 +32,7 @@ interface Subscription {
   cancel_at_period_end: boolean;
   current_period_end: string | null;
   tier_id: string;
+  pending_tier_id: string | null;
 }
 
 const TIER_FEATURES: Record<string, string[]> = {
@@ -46,11 +52,14 @@ export default function StorageTiers() {
   const [portalLoading, setPortalLoading] = useState(false);
   const [checkout, setCheckout] = useState<{ tierName: string; clientSecret: string } | null>(null);
   const [searchParams, setSearchParams] = useSearchParams();
+  const [awaitingPlan, setAwaitingPlan] = useState(false);
+  const [planAction, setPlanAction] = useState(false);
 
   useEffect(() => {
     const checkout = searchParams.get("checkout");
     if (checkout === "success") {
       toast({ title: "Thank you", description: "Your new plan is being applied. It can take a moment to show here." });
+      setAwaitingPlan(true);
       searchParams.delete("checkout"); searchParams.delete("tier");
       setSearchParams(searchParams, { replace: true });
     } else if (checkout === "cancelled") {
@@ -71,7 +80,7 @@ export default function StorageTiers() {
       uid
         ? supabase
             .from("tier_subscriptions")
-            .select("status, cancel_at_period_end, current_period_end, tier_id")
+            .select("status, cancel_at_period_end, current_period_end, tier_id, pending_tier_id")
             .eq("user_id", uid)
             .maybeSingle()
         : Promise.resolve({ data: null } as never),
@@ -80,9 +89,46 @@ export default function StorageTiers() {
     setStatus(st);
     setSubscription((subRes as any).data ?? null);
     setLoading(false);
+    return (subRes as any).data as Subscription | null;
   };
 
   useEffect(() => { reload(); }, []);
+
+  // After paying, the plan arrives a few seconds later: keep looking until it shows.
+  useEffect(() => {
+    if (!awaitingPlan) return;
+    let tries = 0;
+    const timer = setInterval(async () => {
+      tries += 1;
+      const sub = await reload();
+      if (isRunning(sub) || tries >= 15) {
+        clearInterval(timer);
+        setAwaitingPlan(false);
+      }
+    }, 2000);
+    return () => clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [awaitingPlan]);
+
+  const handleStopOrKeep = async (action: "stop" | "resume") => {
+    if (!stripeEnvironment) return;
+    setPlanAction(true);
+    const { data, error } = await supabase.functions.invoke("manage-payments", {
+      body: { environment: stripeEnvironment, target: "storage", action },
+    });
+    setPlanAction(false);
+    if (error) {
+      toast({ title: "That did not work", description: await functionErrorMessage(error), variant: "destructive" });
+      return;
+    }
+    toast(action === "stop"
+      ? {
+          title: "Your plan is stopped",
+          description: `You keep it until ${data?.endsAt ? new Date(data.endsAt).toLocaleDateString() : "the paid month ends"}. No files are deleted.`,
+        }
+      : { title: "Your plan continues", description: "It will renew as before." });
+    reload();
+  };
 
   const handleUpgrade = async (tier: Tier) => {
     if (!stripeEnvironment) {
@@ -98,17 +144,21 @@ export default function StorageTiers() {
           returnUrl: `${window.location.origin}/storage-tiers?checkout=success`,
         },
       });
-      if (error) throw error;
+      if (error) throw new Error(await functionErrorMessage(error, "The plan could not be changed. Please try again."));
       if (data?.clientSecret) {
         setCheckout({ tierName: tier.name, clientSecret: data.clientSecret });
       } else if (data?.changed === "now") {
         toast({ title: `You are now on ${tier.name}`, description: "The difference for the rest of this month has been charged." });
-        setTimeout(reload, 4000);
+        setAwaitingPlan(true);
       } else if (data?.changed === "next_period") {
         toast({
           title: `${tier.name} starts on ${new Date(data.effective).toLocaleDateString()}`,
           description: "You keep your current plan until then. No files are deleted.",
         });
+        reload();
+      } else if (data?.changed === "kept") {
+        toast({ title: `You stay on ${tier.name}`, description: "Your plan continues as before." });
+        reload();
       } else {
         throw new Error("The plan could not be started.");
       }
@@ -125,21 +175,24 @@ export default function StorageTiers() {
     // Open the tab during the click so the browser does not block it.
     const tab = window.open("", "_blank");
     try {
-      const { data, error } = await supabase.functions.invoke("customer-portal", {
-        body: { environment: stripeEnvironment, returnUrl: `${window.location.origin}/storage-tiers` },
+      const { data, error } = await supabase.functions.invoke("manage-payments", {
+        body: { environment: stripeEnvironment, target: "storage", action: "portal", returnUrl: `${window.location.origin}/storage-tiers` },
       });
-      if (error || !data?.url) throw error ?? new Error("No page available");
+      if (error) throw new Error(await functionErrorMessage(error, "The page could not be opened."));
+      if (!data?.url) throw new Error("The page could not be opened.");
       if (tab) tab.location.href = data.url;
       else window.location.href = data.url;
     } catch (e: any) {
       tab?.close();
-      toast({ title: "Could not open your plan page", description: e?.message, variant: "destructive" });
+      toast({ title: "Could not open your payment details", description: e?.message, variant: "destructive" });
     } finally {
       setPortalLoading(false);
     }
   };
 
-  const hasActiveSub = subscription && ["active", "trialing", "past_due"].includes(subscription.status);
+  const hasActiveSub = isRunning(subscription);
+  const planName = tiers.find((t) => t.id === subscription?.tier_id)?.name ?? "Your plan";
+  const pendingTier = tiers.find((t) => t.id === subscription?.pending_tier_id) ?? null;
 
   return (
     <AppLayout>
@@ -170,10 +223,41 @@ export default function StorageTiers() {
             </p>
           </div>
           {hasActiveSub && (
-            <Button variant="outline" size="sm" onClick={handleManage} disabled={portalLoading}>
-              {portalLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ExternalLink className="w-3.5 h-3.5" />}
-              Manage or stop plan
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="outline" size="sm" onClick={handleManage} disabled={portalLoading}>
+                {portalLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ExternalLink className="w-3.5 h-3.5" />}
+                Card and invoices
+              </Button>
+              {subscription?.cancel_at_period_end ? (
+                <Button size="sm" onClick={() => handleStopOrKeep("resume")} disabled={planAction}>
+                  {planAction && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                  Keep my plan
+                </Button>
+              ) : (
+                <AlertDialog>
+                  <AlertDialogTrigger asChild>
+                    <Button variant="outline" size="sm" disabled={planAction}>
+                      {planAction && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                      Stop plan
+                    </Button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>Stop {planName}?</AlertDialogTitle>
+                      <AlertDialogDescription>
+                        You keep the plan until the paid month ends, then your storage returns to Free. No files are
+                        deleted; if you hold more than Free allows, new uploads wait until you free space or choose a
+                        plan again.
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel>Keep my plan</AlertDialogCancel>
+                      <AlertDialogAction onClick={() => handleStopOrKeep("stop")}>Stop plan</AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
+              )}
+            </div>
           )}
         </header>
 
@@ -183,13 +267,20 @@ export default function StorageTiers() {
           </section>
         )}
 
+        {awaitingPlan && (
+          <div className="mb-6 flex items-center gap-2 text-sm border border-border rounded-sm p-3 bg-secondary/30" role="status">
+            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            Your plan is being applied…
+          </div>
+        )}
         {subscription && (
-          <div className="mb-6 text-xs text-muted-foreground border border-border rounded-sm p-3 bg-secondary/30">
-            Plan status: <span className="font-medium text-foreground">{subscription.status}</span>
-            {subscription.current_period_end && (
-              <> · Renews {new Date(subscription.current_period_end).toLocaleDateString()}</>
-            )}
-            {subscription.cancel_at_period_end && <> · Stopped: returns to Free when the paid month ends</>}
+          <div
+            data-testid="plan-status"
+            className={`mb-6 text-sm border rounded-sm p-3 ${
+              subscription.status === "past_due" ? "border-destructive text-destructive" : "border-border bg-secondary/30"
+            }`}
+          >
+            {storagePlanMessage(subscription, planName, pendingTier?.name)}
           </div>
         )}
 
@@ -209,6 +300,7 @@ export default function StorageTiers() {
                 const isPending = pendingSlug === t.slug;
                 const stripeReady = stripeEnvironment !== null;
                 const currentPrice = Number(tiers.find((x) => x.slug === status?.tier_slug)?.monthly_price_eur ?? 0);
+                const isPendingTier = pendingTier?.id === t.id;
                 const actionLabel = !hasActiveSub
                   ? "Choose plan"
                   : Number(t.monthly_price_eur) > currentPrice
@@ -247,7 +339,10 @@ export default function StorageTiers() {
                         </li>
                       ))}
                     </ul>
-                    {!isFree && !isCurrent && (
+                    {isPendingTier && (
+                      <div className="text-xs text-center text-muted-foreground mb-2">Starts when your paid month ends</div>
+                    )}
+                    {!isFree && !isCurrent && !isPendingTier && (
                       <Button
                         variant={stripeReady ? "default" : "outline"}
                         size="sm"
@@ -265,7 +360,13 @@ export default function StorageTiers() {
                       </Button>
                     )}
                     {isCurrent && !isFree && (
-                      <div className="text-xs text-center text-muted-foreground">Active plan</div>
+                      pendingTier || subscription?.cancel_at_period_end ? (
+                        <Button variant="outline" size="sm" className="w-full" onClick={() => handleUpgrade(t)} disabled={isPending}>
+                          {isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : `Stay on ${t.name}`}
+                        </Button>
+                      ) : (
+                        <div className="text-xs text-center text-muted-foreground">Active plan</div>
+                      )
                     )}
                   </div>
                 );

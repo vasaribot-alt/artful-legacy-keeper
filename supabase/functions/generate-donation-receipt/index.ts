@@ -1,6 +1,6 @@
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "npm:@supabase/supabase-js@2.45.0";
-import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { corsHeaders } from "../_shared/cors.ts";
 import { PDFDocument, StandardFonts, rgb } from "npm:pdf-lib@1.17.1";
 import { getCallerId, callerHasRole } from "../_shared/auth.ts";
 import { FOUNDATION } from "../_shared/foundation.ts";
@@ -97,7 +97,7 @@ async function buildPdf(r: Receipt): Promise<Uint8Array> {
     monthly: "Monthly recurring donation",
     annual: "Annual recurring donation",
     major_gift: "Major gift",
-    collector_access: "Collector access gift (€75 / year)",
+    collector_access: "Annual collector gift (€75 / year, voluntary)",
   };
   const methodLabel: Record<string, string> = {
     stripe_card: "Card payment (Stripe)",

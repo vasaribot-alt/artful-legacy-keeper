@@ -22,3 +22,14 @@ export function getStripe(): Promise<Stripe | null> {
   }
   return stripePromise;
 }
+
+/** The plain message a payment function returned with an error, when there is one. */
+export async function functionErrorMessage(error: unknown, fallback = "Please try again."): Promise<string> {
+  try {
+    const body = await (error as { context?: Response })?.context?.json?.();
+    if (body?.message && typeof body.message === "string") return body.message;
+  } catch (_e) {
+    // no readable message
+  }
+  return fallback;
+}

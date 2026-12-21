@@ -246,7 +246,7 @@ const Register = () => {
                   As a collector, you can help preserve the stories and documentation behind contemporary art. We encourage you to make a gift to GARF: all donation proceeds support keeping archives for contemporary artists.
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  Creating your account does not take a payment. Collector workspace access is supported by an annual gift of €75.
+                  Creating your account does not take a payment, and the collector workspace is free. An annual gift of €75 is welcome and entirely voluntary.
                 </p>
               </div>
             )}

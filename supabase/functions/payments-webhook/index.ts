@@ -1,7 +1,7 @@
 // Webhook for built-in payments: gifts (one-off, monthly, annual collector gift) and storage plans.
 // Stripe sends events here at /payments-webhook?env=sandbox|live
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { type StripeEnv, verifyWebhook } from "../_shared/stripe.ts";
+import { type StripeEnv, createStripeClient, verifyWebhook } from "../_shared/stripe.ts";
 import { STORAGE_KIND, planGrantsStorage, slugFromStoragePriceId } from "../_shared/storagePlan.ts";
 import { giftKindForPrice, giftStatusForPayment, receiptNumber } from "../_shared/gifts.ts";
 import { FOUNDATION } from "../_shared/foundation.ts";
@@ -103,6 +103,16 @@ async function handleChargeRefunded(charge: any, env: StripeEnv) {
     .eq("environment", env);
 }
 
+// Notices can arrive out of order, so the current state is always read from the payment account.
+async function latestSubscription(sub: any, env: StripeEnv): Promise<any> {
+  try {
+    return await createStripeClient(env).subscriptions.retrieve(sub.id);
+  } catch (e) {
+    console.warn("payments-webhook: could not read current subscription, using the notice", sub.id, e);
+    return sub;
+  }
+}
+
 function isStorageSubscription(sub: any): boolean {
   const price = sub.items?.data?.[0]?.price;
   return sub.metadata?.kind === STORAGE_KIND || slugFromStoragePriceId(price?.lookup_key) !== null;
@@ -122,11 +132,12 @@ async function tierIdForSlug(slug: string): Promise<string | null> {
 // Storage plan: the artist's storage follows the running subscription.
 // A stopped plan stays active until the paid month ends; then storage returns to Free.
 // Files are never deleted; the existing upload check pauses new uploads over the limit.
-async function handleStorageSubscription(sub: any, env: StripeEnv, deleted: boolean) {
+async function handleStorageSubscription(notice: any, env: StripeEnv, deleted: boolean) {
   if (!storageEventApplies(env)) {
-    console.log("payments-webhook: test storage event ignored, live payments are on", sub.id);
+    console.log("payments-webhook: test storage event ignored, live payments are on", notice.id);
     return;
   }
+  const sub = deleted ? notice : await latestSubscription(notice, env);
   const userId = sub.metadata?.userId;
   if (!userId) {
     console.warn("storage subscription has no userId metadata", sub.id);
@@ -184,8 +195,9 @@ async function handleStorageSubscription(sub: any, env: StripeEnv, deleted: bool
 }
 
 // A recurring gift. Gifts from donors who are not signed in are recorded too, without an account.
-async function handleSubscriptionUpsert(sub: any, env: StripeEnv) {
-  if (isStorageSubscription(sub)) return handleStorageSubscription(sub, env, false);
+async function handleSubscriptionUpsert(notice: any, env: StripeEnv) {
+  if (isStorageSubscription(notice)) return handleStorageSubscription(notice, env, false);
+  const sub = await latestSubscription(notice, env);
   const item = sub.items?.data?.[0];
   const priceId = item?.price?.lookup_key || item?.price?.metadata?.lovable_external_id || item?.price?.id;
   // The kind follows the price; anything else is recorded as a monthly gift.
