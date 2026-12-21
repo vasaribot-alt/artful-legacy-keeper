@@ -24,7 +24,7 @@ export default function CollectorAccess() {
       setUserEmail(user.email || undefined);
       const { data } = await supabase.rpc("has_collector_access", {
         _user_id: user.id,
-        _env: stripeEnvironment,
+        _env: stripeEnvironment ?? "live",
       });
       setHasAccess(Boolean(data));
       setLoading(false);

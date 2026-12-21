@@ -15,7 +15,10 @@ Deno.serve(async (req) => {
 
   try {
     const body = await req.json().catch(() => ({}));
-    const env: StripeEnv = body.environment === "live" ? "live" : "sandbox";
+    if (body.environment !== "live" && body.environment !== "sandbox") {
+      return json({ error: "Payments are not configured" }, 400);
+    }
+    const env: StripeEnv = body.environment;
     const returnUrl: string = body.returnUrl || "https://globalartistregistry.org/donate/thanks?session_id={CHECKOUT_SESSION_ID}";
 
     // Two modes: priceId (recurring product) OR amountCents (one-off custom amount)
@@ -89,6 +92,8 @@ Deno.serve(async (req) => {
         mode: "payment",
         ui_mode: "embedded_page",
         return_url: returnUrl,
+        // Shown as the description of the payment in the payments overview.
+        payment_intent_data: { description: "Donation to the Global Artist Registry Foundation" },
         ...(customerEmail && { customer_email: customerEmail }),
         metadata: { kind: "one_off", ...(userId && { userId }) },
       };

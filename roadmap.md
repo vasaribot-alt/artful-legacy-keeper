@@ -1,3 +1,9 @@
+## Donor payments (2026-12-21)
+- [x] Payments enabled again in test mode; one-off donations (any amount) and monthly donations of EUR 10, 25 and 50 set up. A EUR 75 test donation was paid on the donation page and recorded.
+- [ ] Real donations: Jan claims the payment account in the Payments tab (country: Netherlands), completes verification with the foundation's bank details, then the site is published.
+- [ ] Monthly donation paid through to the end, donation receipt email and the donor's own cancel page: not exercised.
+- [ ] Annual collector access gift (EUR 75) and storage plans are not set up in the new payment account; awaits Jan.
+
 ## Museum accounts (2026-12-21)
 - [x] Museums register, are approved by GARF, add employees and ask artists for access exactly like art academies and universities; no student link for museums. 18 tests passed; registration form and museum page checked with simulated data, nothing registered.
 - [ ] A real museum registration, approval and artist request is untested; needs an account that has not already registered an institution.
