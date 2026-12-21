@@ -260,6 +260,20 @@
       "when": 1797769407562,
       "tag": "0036_check_collector_photo_permissions",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1797848657278,
+      "tag": "0037_university_research_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1797848966972,
+      "tag": "0038_research_access_review_fixes",
+      "breakpoints": true
     }
   ]
 }

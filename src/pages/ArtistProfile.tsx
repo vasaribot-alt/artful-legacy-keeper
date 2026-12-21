@@ -19,6 +19,7 @@ import { getPhonePrefixForCountry, COUNTRY_PHONE_CODES } from "@/lib/phoneCountr
 import { AppLayout } from "@/components/AppLayout";
 import { ProfilePresentationView, type ProfileViewData } from "@/components/ProfilePresentationView";
 import { ManageRegistrarAccess } from "@/components/ManageRegistrarAccess";
+import { ResearchAccessRequests } from "@/components/research/ResearchAccessRequests";
 import { EstateSuccessorManager } from "@/components/EstateSuccessorManager";
 import { UnitPreferenceSetting } from "@/components/UnitPreferenceSetting";
 import { RegistrarCredentialsSummary } from "@/components/RegistrarCredentialsSummary";
@@ -854,6 +855,7 @@ const ArtistProfile = () => {
             Grant registrars access to manage your catalogue raisonné on your behalf.
           </p>
           <ManageRegistrarAccess />
+          <ResearchAccessRequests />
         </section>
 
         <Separator />

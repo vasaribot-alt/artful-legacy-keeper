@@ -373,3 +373,7 @@ When Gunnar replies: his concern was the legal relationship to the artists; the 
 - [ ] Gunnar's answer (ambassador / board) still open — he is not a confirmed supporter, so his name is not used anywhere yet, and the Obrist dream stays unraised until there is a yes.
 - [ ] No follow-up letter to Gunnar unless Jan asks for one.
 - [x] Same day: Jan had a good meeting with **Morten Qvale**, photographer — outcome saved to `mem://features/morten-qvale-contact`; no role, no letter, nothing sent.
+
+## University research access (2026-12-21)
+- [x] University registers, GARF approves, the registering person adds employees; employees search artists and ask for access with a research purpose; only the artist approves, declines or withdraws; read-only works view without prices, locations or private notes.
+- [ ] Not exercised with a real second account (university employee asking, artist approving). Exhibitions and CV are not part of the research view yet.

@@ -2760,6 +2760,82 @@ export type Database = {
         }
         Relationships: []
       }
+      institution_members: {
+        Row: {
+          added_at: string
+          email: string
+          id: string
+          institution_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          added_at?: string
+          email: string
+          id?: string
+          institution_id: string
+          user_id: string
+        }
+        Update: {
+          added_at?: string
+          email?: string
+          id?: string
+          institution_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "institution_members_institution_id_fkey"
+            columns: ["institution_id"]
+            isOneToOne: false
+            referencedRelation: "institutions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      institutions: {
+        Row: {
+          city: string | null
+          country: string | null
+          created_at: string
+          decided_at: string | null
+          decided_by: string | null
+          id: string
+          name: string
+          owner_id: string
+          status: string
+          updated_at: string
+          website: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          city?: string | null
+          country?: string | null
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          id?: string
+          name: string
+          owner_id: string
+          status?: string
+          updated_at?: string
+          website?: string | null
+        }
+        Update: {
+          city?: string | null
+          country?: string | null
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          id?: string
+          name?: string
+          owner_id?: string
+          status?: string
+          updated_at?: string
+          website?: string | null
+        }
+        Relationships: []
+      }
       invitation_requests: {
         Row: {
           applicant_role: string
@@ -3710,6 +3786,48 @@ export type Database = {
         }
         Relationships: []
       }
+      research_access_requests: {
+        Row: {
+          artist_id: string
+          created_at: string
+          decided_at: string | null
+          id: string
+          institution_id: string
+          purpose: string
+          requester_id: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          artist_id: string
+          created_at?: string
+          decided_at?: string | null
+          id?: string
+          institution_id: string
+          purpose: string
+          requester_id: string
+          status?: string
+        }
+        Update: {
+          artist_id?: string
+          created_at?: string
+          decided_at?: string | null
+          id?: string
+          institution_id?: string
+          purpose?: string
+          requester_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "research_access_requests_institution_id_fkey"
+            columns: ["institution_id"]
+            isOneToOne: false
+            referencedRelation: "institutions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       research_findings: {
         Row: {
           confidence: string | null
@@ -4287,6 +4405,8 @@ export type Database = {
         Args: { _death_year?: number; _successor_id: string }
         Returns: undefined
       }
+      active_research_institution: { Args: { _user: string }; Returns: string }
+      add_institution_member: { Args: { _email: string }; Returns: undefined }
       bulk_upsert_galleries: {
         Args: { _payload: Json }
         Returns: {
@@ -4323,6 +4443,14 @@ export type Database = {
         }[]
       }
       decide_artwork_identity: {
+        Args: { _approve: boolean; _request_id: string }
+        Returns: undefined
+      }
+      decide_institution: {
+        Args: { _approve: boolean; _institution_id: string }
+        Returns: undefined
+      }
+      decide_research_access: {
         Args: { _approve: boolean; _request_id: string }
         Returns: undefined
       }
@@ -4571,6 +4699,43 @@ export type Database = {
           user_id: string
         }[]
       }
+      get_research_artist: {
+        Args: { _artist_id: string }
+        Returns: {
+          biography: string
+          birth_year: number
+          full_name: string
+          global_artist_id: number
+          nationality: string
+        }[]
+      }
+      get_research_artworks: {
+        Args: {
+          _artist_id: string
+          _limit: number
+          _offset: number
+          _search: string
+        }
+        Returns: {
+          artwork_type: string
+          depth: number
+          dimensions: string
+          global_artwork_id: number
+          height: number
+          id: string
+          image_bucket: string
+          image_id: string
+          image_path: string
+          image_protected: boolean
+          medium: string
+          series: string
+          signed: string
+          support: string
+          title: string
+          width: number
+          year: number
+        }[]
+      }
       get_shared_portfolio: {
         Args: { _token: string }
         Returns: {
@@ -4665,6 +4830,10 @@ export type Database = {
         Args: { _owner_text: string; _registrar_id: string }
         Returns: boolean
       }
+      has_research_access: {
+        Args: { _artist: string; _user: string }
+        Returns: boolean
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -4694,12 +4863,58 @@ export type Database = {
           website: string
         }[]
       }
+      list_institutions_admin: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          city: string
+          country: string
+          created_at: string
+          id: string
+          name: string
+          owner_email: string
+          owner_name: string
+          staff_count: number
+          status: string
+          website: string
+        }[]
+      }
+      list_my_research_requests: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          created_at: string
+          institution_city: string
+          institution_country: string
+          institution_name: string
+          institution_website: string
+          purpose: string
+          request_id: string
+          requester_email: string
+          requester_name: string
+          status: string
+        }[]
+      }
       list_public_artist_websites: {
         Args: Record<PropertyKey, never>
         Returns: {
           custom_domain: string
           full_name: string
           slug: string
+        }[]
+      }
+      list_research_artists: {
+        Args: {
+          _limit: number
+          _offset: number
+          _only_mine: boolean
+          _search: string
+        }
+        Returns: {
+          artist_id: string
+          country: string
+          full_name: string
+          global_artist_id: number
+          request_id: string
+          request_status: string
         }[]
       }
       lookup_cr_artist: {
@@ -4732,11 +4947,32 @@ export type Database = {
           tier: Database["public"]["Enums"]["founding_artist_tier"]
         }[]
       }
+      register_institution: {
+        Args: {
+          _city: string
+          _country: string
+          _name: string
+          _website: string
+        }
+        Returns: string
+      }
+      remove_institution_member: {
+        Args: { _member_id: string }
+        Returns: undefined
+      }
       request_artist_verification: {
         Args: { _artist_id: string; _collector_artwork_id: string }
         Returns: undefined
       }
+      request_research_access: {
+        Args: { _artist_id: string; _purpose: string }
+        Returns: string
+      }
       revoke_peer_invite: { Args: { _invite_id: string }; Returns: undefined }
+      revoke_research_access: {
+        Args: { _request_id: string }
+        Returns: undefined
+      }
       search_galleries: {
         Args: { _query: string }
         Returns: {
@@ -4766,6 +5002,10 @@ export type Database = {
           _share_name?: boolean
         }
         Returns: undefined
+      }
+      user_institution_ids: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
       }
       validate_invite_code: {
         Args: { _code: string }

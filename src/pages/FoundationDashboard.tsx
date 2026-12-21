@@ -18,6 +18,7 @@ import CvReminderSection from "@/components/CvReminderSection";
 import LinkedInReminderBanner from "@/components/LinkedInReminderBanner";
 
 import WebsiteSectionsOverview from "@/components/WebsiteSectionsOverview";
+import InstitutionApprovals from "@/components/research/InstitutionApprovals";
 
 type Tier = "internationally_established" | "mid_career" | "emerging";
 
@@ -211,6 +212,8 @@ const FoundationDashboard = () => {
 
           </div>
         </div>
+
+        <InstitutionApprovals />
 
         {/* Generate codes */}
         <section className="border border-border rounded-sm p-6 space-y-4">

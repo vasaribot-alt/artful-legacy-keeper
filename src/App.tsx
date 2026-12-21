@@ -42,6 +42,7 @@ const Donors = lazy(() => import("./pages/Donors"));
 const GalleryOutreach = lazy(() => import("./pages/GalleryOutreach"));
 const GalleryWorkspace = lazy(() => import("./pages/GalleryWorkspace"));
 const InstitutionWorkspace = lazy(() => import("./pages/InstitutionWorkspace"));
+const InstitutionArtistView = lazy(() => import("./pages/InstitutionArtistView"));
 const FoundationDocuments = lazy(() => import("./pages/FoundationDocuments"));
 const SharedDocument = lazy(() => import("./pages/SharedDocument"));
 const RegistrarDashboard = lazy(() => import("./pages/RegistrarDashboard"));
@@ -173,6 +174,7 @@ const App = () => (
           <Route path="/donors" element={<Donors />} />
           <Route path="/foundation/gallery-outreach" element={<GalleryOutreach />} />
           <Route path="/gallery/*" element={<GalleryWorkspace />} />
+          <Route path="/institution/artist/:artistId" element={<InstitutionArtistView />} />
           <Route path="/institution/*" element={<InstitutionWorkspace />} />
           <Route path="/founding-supporter" element={<FoundingSupporter />} />
           <Route path="/alliance/curators" element={<AllianceCurators />} />
