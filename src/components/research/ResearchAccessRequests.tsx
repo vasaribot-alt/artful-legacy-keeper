@@ -36,13 +36,13 @@ export function ResearchAccessRequests({ hideWhenEmpty = false }: { hideWhenEmpt
   const shown = hideWhenEmpty ? rows.filter((r) => r.status === "pending") : rows;
 
   return (
-    <section aria-label="University research requests" className="border border-border rounded-sm p-5 space-y-4 mb-6">
+    <section aria-label="Art academy and university research requests" className="border border-border rounded-sm p-5 space-y-4 mb-6">
       <div className="flex items-center gap-2">
         <GraduationCap className="h-5 w-5" />
-        <h3 className="text-lg font-medium">University research requests</h3>
+        <h3 className="text-lg font-medium">Art academy & university research requests</h3>
       </div>
       <p className="text-sm text-muted-foreground">
-        A university employee may ask to read your catalogue for research. You decide, and you can withdraw access at any time.
+        An employee of an art academy or university may ask to read your catalogue for research. You decide, and you can withdraw access at any time.
         They can see your works with pictures, titles, years, materials, sizes and series. Prices, locations, buyers, provenance and private notes are never shown.
       </p>
       {isLoading && <p className="text-sm text-muted-foreground">Loading…</p>}
@@ -58,7 +58,7 @@ export function ResearchAccessRequests({ hideWhenEmpty = false }: { hideWhenEmpt
               )}
               <Badge variant={r.status === "approved" ? "default" : "secondary"}>{r.status === "approved" ? "Access approved" : "Awaiting your decision"}</Badge>
             </div>
-            <p className="text-sm">Requested by {r.requester_name || r.requester_email || "a university employee"}{r.requester_name && r.requester_email ? ` (${r.requester_email})` : ""}</p>
+            <p className="text-sm">Requested by {r.requester_name || r.requester_email || "an art academy or university employee"}{r.requester_name && r.requester_email ? ` (${r.requester_email})` : ""}</p>
             <p className="text-sm"><span className="text-muted-foreground">Research purpose: </span>{r.purpose}</p>
             <div className="flex flex-wrap gap-2 pt-1">
               {r.status === "pending" ? (

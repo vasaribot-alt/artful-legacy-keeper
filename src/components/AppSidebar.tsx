@@ -70,7 +70,7 @@ const getNavItems = (role: AppRole) => {
   }
   if (role === "institution") {
     return [
-      { title: "University", url: "/institution", icon: Landmark },
+      { title: "Art Academies & Universities", url: "/institution", icon: Landmark },
       { title: "Correspondence", url: "/correspondence", icon: Mail },
       { title: "Files", url: "/files", icon: FolderSearch },
     ];
@@ -112,7 +112,7 @@ const roleLabels: Record<AppRole, { nav: string; label: string }> = {
   registrar: { nav: "Registrar", label: "Registrar" },
   foundation: { nav: "Foundation", label: "Foundation" },
   gallery: { nav: "Gallery Manager", label: "Gallery" },
-  institution: { nav: "University", label: "University" },
+  institution: { nav: "Art Academies & Universities", label: "Art Academies & Universities" },
 };
 
 const getRoleForPath = (path: string): AppRole | null => {
@@ -308,9 +308,9 @@ export function AppSidebar() {
           )}
           {canAddInstitution && (
             <SidebarMenuItem>
-              <SidebarMenuButton onClick={() => addRole("institution", "University")}>
+              <SidebarMenuButton onClick={() => addRole("institution", "Art Academies & Universities")}>
                 <Plus className="mr-2 h-4 w-4" />
-                {!collapsed && <span>Add University Account</span>}
+                {!collapsed && <span>Add Art Academy / University</span>}
               </SidebarMenuButton>
             </SidebarMenuItem>
           )}

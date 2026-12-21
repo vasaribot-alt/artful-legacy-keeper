@@ -24,8 +24,8 @@ function RegisterForm({ onDone }: { onDone: () => void }) {
       const { error } = await supabase.rpc("register_institution", { _name: form.name, _city: form.city, _country: form.country, _website: form.website });
       if (error) throw error;
     },
-    onSuccess: () => { toast.success("University registered. GARF will review it."); onDone(); },
-    onError: (e: Error) => toast.error(e.message || "Could not register the university"),
+    onSuccess: () => { toast.success("Art academy or university registered. GARF will review it."); onDone(); },
+    onError: (e: Error) => toast.error(e.message || "Could not register the art academy or university"),
   });
   const field = (key: keyof typeof form, label: string, placeholder: string) => (
     <div className="space-y-1">
@@ -35,18 +35,18 @@ function RegisterForm({ onDone }: { onDone: () => void }) {
   );
   return (
     <form className="border border-border rounded-sm p-6 space-y-4" onSubmit={(e) => { e.preventDefault(); register.mutate(); }}>
-      <h2 className="text-lg font-medium">Register your university or academy</h2>
+      <h2 className="text-lg font-medium">Register your art academy or university</h2>
       <p className="text-sm text-muted-foreground">
         Register once for the whole institution, then add your colleagues. GARF reviews each registration before access begins.
-        If your university is already registered, ask the colleague who registered it to add your email address.
+        If your art academy or university is already registered, ask the colleague who registered it to add your email address.
       </p>
-      {field("name", "Name of the university or academy", "Barcelona Academy of Art")}
+      {field("name", "Name of the art academy or university", "Barcelona Academy of Art")}
       <div className="grid sm:grid-cols-2 gap-4">
         {field("city", "City", "Barcelona")}
         {field("country", "Country", "Spain")}
       </div>
       {field("website", "Website", "https://")}
-      <Button type="submit" disabled={register.isPending || form.name.trim().length < 2}>{register.isPending ? "Registering…" : "Register university"}</Button>
+      <Button type="submit" disabled={register.isPending || form.name.trim().length < 2}>{register.isPending ? "Registering…" : "Register art academy or university"}</Button>
     </form>
   );
 }
@@ -171,7 +171,7 @@ function ArtistSearch() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Ask {asking?.name} for research access</DialogTitle>
-            <DialogDescription>The artist sees your name, email address, university and the purpose below. You can read the catalogue only after the artist approves.</DialogDescription>
+            <DialogDescription>The artist sees your name, email address, institution and the purpose below. You can read the catalogue only after the artist approves.</DialogDescription>
           </DialogHeader>
           <div className="space-y-1">
             <Label htmlFor="research-purpose">Research purpose</Label>
@@ -215,10 +215,10 @@ const InstitutionWorkspace = () => {
   const isOwner = !!institution && institution.owner_id === userId;
 
   return (
-    <AppLayout title="University">
+    <AppLayout title="Art Academies & Universities">
       <div className="max-w-4xl mx-auto p-6 space-y-6">
         {(!userId || isLoading) && <p className="text-sm text-muted-foreground">Loading…</p>}
-        {error && <p className="text-sm text-destructive">Could not load your university.</p>}
+        {error && <p className="text-sm text-destructive">Could not load your art academy or university.</p>}
         {userId && !isLoading && !error && !institution && <RegisterForm onDone={() => client.invalidateQueries({ queryKey: ["my-institution"] })} />}
         {institution && (
           <>
