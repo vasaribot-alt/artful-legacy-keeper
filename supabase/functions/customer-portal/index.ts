@@ -1,65 +1,60 @@
-// Opens the Stripe customer billing portal so users can manage / cancel their subscription.
+// Opens the payment provider's own page where the artist can stop a storage plan,
+// change the card or see invoices.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import Stripe from "https://esm.sh/stripe@14.21.0?target=denonext";
+import { type StripeEnv, createStripeClient } from "../_shared/stripe.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
+function json(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+  if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
 
   try {
-    const stripeKey = Deno.env.get("STRIPE_SECRET_KEY");
-    if (!stripeKey) {
-      return new Response(
-        JSON.stringify({ error: "payments_not_active" }),
-        { status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" } },
-      );
-    }
-
     const authHeader = req.headers.get("Authorization");
-    if (!authHeader) {
-      return new Response(JSON.stringify({ error: "missing_authorization" }), {
-        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
+    if (!authHeader) return json({ error: "unauthenticated" }, 401);
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const supabaseAnon = Deno.env.get("SUPABASE_ANON_KEY")!;
-
-    const userClient = createClient(supabaseUrl, supabaseAnon, {
+    const userClient = createClient(supabaseUrl, Deno.env.get("SUPABASE_ANON_KEY")!, {
       global: { headers: { Authorization: authHeader } },
     });
     const { data: userData, error: userErr } = await userClient.auth.getUser();
-    if (userErr || !userData.user?.email) {
-      return new Response(JSON.stringify({ error: "unauthenticated" }), {
-        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
+    if (userErr || !userData.user) return json({ error: "unauthenticated" }, 401);
 
-    const stripe = new Stripe(stripeKey, { apiVersion: "2024-06-20" });
-    const customers = await stripe.customers.list({ email: userData.user.email, limit: 1 });
-    if (!customers.data.length) {
-      return new Response(JSON.stringify({ error: "no_customer" }), {
-        status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+    const body = await req.json().catch(() => ({}));
+    if (body.environment !== "live" && body.environment !== "sandbox") {
+      return json({ error: "payments_not_active" }, 400);
     }
+    const env: StripeEnv = body.environment;
+    const returnUrl: string = typeof body.returnUrl === "string" && body.returnUrl
+      ? body.returnUrl
+      : "https://globalartistregistry.org/storage-tiers";
 
-    const origin = req.headers.get("origin") || "https://globalartistregistry.org";
+    const admin = createClient(supabaseUrl, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    const { data: sub } = await admin
+      .from("tier_subscriptions")
+      .select("stripe_customer_id")
+      .eq("user_id", userData.user.id)
+      .maybeSingle();
+    if (!sub?.stripe_customer_id) return json({ error: "no_customer" }, 404);
+
+    const stripe = createStripeClient(env);
     const portal = await stripe.billingPortal.sessions.create({
-      customer: customers.data[0].id,
-      return_url: `${origin}/storage-tiers`,
+      customer: sub.stripe_customer_id,
+      return_url: returnUrl,
     });
-
-    return new Response(JSON.stringify({ url: portal.url }), {
-      status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return json({ url: portal.url });
   } catch (err) {
     console.error("customer-portal error", err);
-    return new Response(JSON.stringify({ error: "internal_error", message: String(err?.message || err) }), {
-      status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return json({ error: "internal_error", message: String((err as Error)?.message || err) }, 500);
   }
 });

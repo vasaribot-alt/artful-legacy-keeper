@@ -5,7 +5,10 @@ import { AppLayout } from "@/components/AppLayout";
 import { StorageUsageMeter } from "@/components/StorageUsageMeter";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/hooks/use-toast";
-import { Check, HardDrive, ExternalLink, Loader2 } from "lucide-react";
+import { ArrowLeft, Check, HardDrive, ExternalLink, Loader2 } from "lucide-react";
+import { stripeEnvironment } from "@/lib/payments";
+import { StoragePlanCheckout } from "@/components/payments/StoragePlanCheckout";
+import { PaymentTestModeBanner } from "@/components/payments/PaymentTestModeBanner";
 import { formatBytes, getStorageStatus, type StorageStatus } from "@/lib/storageQuota";
 
 interface Tier {
@@ -41,12 +44,13 @@ export default function StorageTiers() {
   const [loading, setLoading] = useState(true);
   const [pendingSlug, setPendingSlug] = useState<string | null>(null);
   const [portalLoading, setPortalLoading] = useState(false);
+  const [checkout, setCheckout] = useState<{ tierName: string; clientSecret: string } | null>(null);
   const [searchParams, setSearchParams] = useSearchParams();
 
   useEffect(() => {
     const checkout = searchParams.get("checkout");
     if (checkout === "success") {
-      toast({ title: "Subscription activated", description: "Your new tier is being applied." });
+      toast({ title: "Thank you", description: "Your new plan is being applied. It can take a moment to show here." });
       searchParams.delete("checkout"); searchParams.delete("tier");
       setSearchParams(searchParams, { replace: true });
     } else if (checkout === "cancelled") {
@@ -81,47 +85,55 @@ export default function StorageTiers() {
   useEffect(() => { reload(); }, []);
 
   const handleUpgrade = async (tier: Tier) => {
+    if (!stripeEnvironment) {
+      toast({ title: "Paid plans are not open yet", description: "Please try again soon." });
+      return;
+    }
     setPendingSlug(tier.slug);
     try {
       const { data, error } = await supabase.functions.invoke("create-checkout", {
-        body: { tier_slug: tier.slug },
+        body: {
+          tier_slug: tier.slug,
+          environment: stripeEnvironment,
+          returnUrl: `${window.location.origin}/storage-tiers?checkout=success`,
+        },
       });
       if (error) throw error;
-      if (data?.error === "payments_not_active") {
+      if (data?.clientSecret) {
+        setCheckout({ tierName: tier.name, clientSecret: data.clientSecret });
+      } else if (data?.changed === "now") {
+        toast({ title: `You are now on ${tier.name}`, description: "The difference for the rest of this month has been charged." });
+        setTimeout(reload, 4000);
+      } else if (data?.changed === "next_period") {
         toast({
-          title: "Payments not yet active",
-          description: "Stripe activation is pending the Foundation's bank account setup. Available soon.",
+          title: `${tier.name} starts on ${new Date(data.effective).toLocaleDateString()}`,
+          description: "You keep your current plan until then. No files are deleted.",
         });
-        return;
+      } else {
+        throw new Error("The plan could not be started.");
       }
-      if (data?.error === "tier_not_configured") {
-        toast({
-          title: "Tier not yet linked to Stripe",
-          description: data.message ?? "Stripe price ID is missing for this tier.",
-          variant: "destructive",
-        });
-        return;
-      }
-      if (data?.url) window.location.href = data.url;
     } catch (e: any) {
-      toast({ title: "Checkout failed", description: e?.message ?? "Unknown error", variant: "destructive" });
+      toast({ title: "The plan could not be changed", description: e?.message ?? "Please try again.", variant: "destructive" });
     } finally {
       setPendingSlug(null);
     }
   };
 
   const handleManage = async () => {
+    if (!stripeEnvironment) return;
     setPortalLoading(true);
+    // Open the tab during the click so the browser does not block it.
+    const tab = window.open("", "_blank");
     try {
-      const { data, error } = await supabase.functions.invoke("customer-portal");
-      if (error) throw error;
-      if (data?.error === "payments_not_active") {
-        toast({ title: "Payments not yet active", description: "Activation pending bank setup." });
-        return;
-      }
-      if (data?.url) window.open(data.url, "_blank");
+      const { data, error } = await supabase.functions.invoke("customer-portal", {
+        body: { environment: stripeEnvironment, returnUrl: `${window.location.origin}/storage-tiers` },
+      });
+      if (error || !data?.url) throw error ?? new Error("No page available");
+      if (tab) tab.location.href = data.url;
+      else window.location.href = data.url;
     } catch (e: any) {
-      toast({ title: "Could not open billing portal", description: e?.message, variant: "destructive" });
+      tab?.close();
+      toast({ title: "Could not open your plan page", description: e?.message, variant: "destructive" });
     } finally {
       setPortalLoading(false);
     }
@@ -131,7 +143,24 @@ export default function StorageTiers() {
 
   return (
     <AppLayout>
+      {stripeEnvironment === "sandbox" && <PaymentTestModeBanner />}
       <div className="max-w-6xl mx-auto px-6 py-12">
+        {checkout ? (
+          <div className="max-w-2xl mx-auto">
+            <button
+              onClick={() => setCheckout(null)}
+              className="mb-6 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              Back to plans
+            </button>
+            <h1 className="text-2xl font-serif tracking-tight mb-6">{checkout.tierName} plan</h1>
+            <div className="rounded-sm border border-border bg-card p-1 sm:p-4">
+              <StoragePlanCheckout clientSecret={checkout.clientSecret} />
+            </div>
+          </div>
+        ) : (
+        <>
         <header className="mb-10 flex items-start justify-between gap-6 flex-wrap">
           <div>
             <h1 className="text-3xl font-serif tracking-tight mb-2">Cloud Storage</h1>
@@ -143,7 +172,7 @@ export default function StorageTiers() {
           {hasActiveSub && (
             <Button variant="outline" size="sm" onClick={handleManage} disabled={portalLoading}>
               {portalLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ExternalLink className="w-3.5 h-3.5" />}
-              Manage subscription
+              Manage or stop plan
             </Button>
           )}
         </header>
@@ -156,11 +185,11 @@ export default function StorageTiers() {
 
         {subscription && (
           <div className="mb-6 text-xs text-muted-foreground border border-border rounded-sm p-3 bg-secondary/30">
-            Subscription status: <span className="font-medium text-foreground">{subscription.status}</span>
+            Plan status: <span className="font-medium text-foreground">{subscription.status}</span>
             {subscription.current_period_end && (
               <> · Renews {new Date(subscription.current_period_end).toLocaleDateString()}</>
             )}
-            {subscription.cancel_at_period_end && <> · Cancels at period end</>}
+            {subscription.cancel_at_period_end && <> · Stopped: returns to Free when the paid month ends</>}
           </div>
         )}
 
@@ -178,7 +207,13 @@ export default function StorageTiers() {
                 const isCurrent = status?.tier_slug === t.slug;
                 const isFree = t.slug === "free";
                 const isPending = pendingSlug === t.slug;
-                const stripeReady = !!t.stripe_price_id;
+                const stripeReady = stripeEnvironment !== null;
+                const currentPrice = Number(tiers.find((x) => x.slug === status?.tier_slug)?.monthly_price_eur ?? 0);
+                const actionLabel = !hasActiveSub
+                  ? "Choose plan"
+                  : Number(t.monthly_price_eur) > currentPrice
+                    ? "Move up now"
+                    : "Move down next month";
                 return (
                   <div
                     key={t.id}
@@ -223,7 +258,7 @@ export default function StorageTiers() {
                         {isPending ? (
                           <Loader2 className="w-3.5 h-3.5 animate-spin" />
                         ) : stripeReady ? (
-                          "Upgrade"
+                          actionLabel
                         ) : (
                           "Coming soon"
                         )}
@@ -241,8 +276,13 @@ export default function StorageTiers() {
 
         <p className="text-xs text-muted-foreground mt-10 max-w-2xl">
           Heavy formats such as TIFF and RAW are automatically converted to web-optimized JPEG previews server-side. The
-          original archival file is always preserved. Paid subscriptions activate once Stripe is connected.
+          original archival file is always preserved. A bigger plan starts at once and you pay the difference;
+          a smaller plan starts when your paid month ends. If you stop a plan you keep it until the paid month ends.
+          Your files are never deleted: if you hold more than a plan allows, new uploads wait until you free space
+          or choose a bigger plan.
         </p>
+        </>
+        )}
       </div>
     </AppLayout>
   );

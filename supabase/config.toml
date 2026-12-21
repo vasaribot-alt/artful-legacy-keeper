@@ -9,6 +9,10 @@ project_id = "ofqaxojjqryylcugegke"
     verify_jwt = false
   [functions.brevo-register-webhook]
     verify_jwt = false
+  [functions.create-checkout]
+    verify_jwt = false
+  [functions.customer-portal]
+    verify_jwt = false
   [functions.create-donation-checkout]
     verify_jwt = false
   [functions.donor-portal]

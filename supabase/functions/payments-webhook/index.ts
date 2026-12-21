@@ -2,6 +2,7 @@
 // Stripe sends events here at /payments-webhook?env=sandbox|live
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { type StripeEnv, verifyWebhook } from "../_shared/stripe.ts";
+import { STORAGE_KIND, planGrantsStorage, slugFromStoragePriceId } from "../_shared/storagePlan.ts";
 
 let _supabase: ReturnType<typeof createClient> | null = null;
 function getSupabase() {
@@ -23,7 +24,7 @@ async function handleCheckoutCompleted(session: any, env: StripeEnv) {
   const kind = kindFromMetadata(session.metadata, session.mode === "subscription" ? "monthly" : "one_off");
   const amountCents = session.amount_total ?? null;
 
-  if (session.mode === "payment") {
+  if (session.mode === "payment" && kind !== STORAGE_KIND) {
     // One-off donation
     await getSupabase().from("donations").upsert(
       {
@@ -45,7 +46,86 @@ async function handleCheckoutCompleted(session: any, env: StripeEnv) {
   // Subscription mode is handled by customer.subscription.* events
 }
 
+function isStorageSubscription(sub: any): boolean {
+  const price = sub.items?.data?.[0]?.price;
+  return sub.metadata?.kind === STORAGE_KIND || slugFromStoragePriceId(price?.lookup_key) !== null;
+}
+
+// Test payments must never change real storage once real payments are switched on:
+// preview and the published site share one database.
+function storageEventApplies(env: StripeEnv): boolean {
+  return env === "live" || !Deno.env.get("STRIPE_LIVE_API_KEY");
+}
+
+async function tierIdForSlug(slug: string): Promise<string | null> {
+  const { data } = await getSupabase().from("storage_tiers").select("id").eq("slug", slug).maybeSingle();
+  return (data as { id: string } | null)?.id ?? null;
+}
+
+// Storage plan: the artist's storage follows the running subscription.
+// A stopped plan stays active until the paid month ends; then storage returns to Free.
+// Files are never deleted; the existing upload check pauses new uploads over the limit.
+async function handleStorageSubscription(sub: any, env: StripeEnv, deleted: boolean) {
+  if (!storageEventApplies(env)) {
+    console.log("payments-webhook: test storage event ignored, live payments are on", sub.id);
+    return;
+  }
+  const userId = sub.metadata?.userId;
+  if (!userId) {
+    console.warn("storage subscription has no userId metadata", sub.id);
+    return;
+  }
+  const db = getSupabase();
+  const item = sub.items?.data?.[0];
+  const slug = slugFromStoragePriceId(item?.price?.lookup_key) ?? sub.metadata?.tier_slug;
+  const tierId = slug ? await tierIdForSlug(slug) : null;
+  const freeId = await tierIdForSlug("free");
+  if (!tierId || !freeId) {
+    console.error("storage subscription: tier not found", sub.id, slug);
+    return;
+  }
+
+  const { data: row } = await db
+    .from("tier_subscriptions")
+    .select("stripe_subscription_id, status")
+    .eq("user_id", userId)
+    .maybeSingle();
+  const stored = row as { stripe_subscription_id: string | null; status: string } | null;
+  const status: string = deleted ? "canceled" : sub.status;
+  // An old subscription ending must not take away a newer running plan.
+  if (
+    stored?.stripe_subscription_id && stored.stripe_subscription_id !== sub.id &&
+    planGrantsStorage(stored.status) && !planGrantsStorage(status)
+  ) {
+    return;
+  }
+
+  const periodEnd = item?.current_period_end ?? sub.current_period_end;
+  await db.from("tier_subscriptions").upsert(
+    {
+      user_id: userId,
+      tier_id: tierId,
+      stripe_customer_id: typeof sub.customer === "string" ? sub.customer : sub.customer?.id,
+      stripe_subscription_id: sub.id,
+      status,
+      current_period_end: periodEnd ? new Date(periodEnd * 1000).toISOString() : null,
+      cancel_at_period_end: Boolean(sub.cancel_at_period_end || sub.cancel_at),
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: "user_id" },
+  );
+  await db.from("user_storage_tiers").upsert(
+    {
+      user_id: userId,
+      tier_id: planGrantsStorage(status) ? tierId : freeId,
+      assigned_at: new Date().toISOString(),
+    },
+    { onConflict: "user_id" },
+  );
+}
+
 async function handleSubscriptionUpsert(sub: any, env: StripeEnv) {
+  if (isStorageSubscription(sub)) return handleStorageSubscription(sub, env, false);
   const userId = sub.metadata?.userId;
   if (!userId) {
     console.warn("subscription has no userId metadata", sub.id);
@@ -81,6 +161,7 @@ async function handleSubscriptionUpsert(sub: any, env: StripeEnv) {
 }
 
 async function handleSubscriptionDeleted(sub: any, env: StripeEnv) {
+  if (isStorageSubscription(sub)) return handleStorageSubscription(sub, env, true);
   await getSupabase()
     .from("donation_subscriptions")
     .update({ status: "canceled", updated_at: new Date().toISOString() })
@@ -90,9 +171,13 @@ async function handleSubscriptionDeleted(sub: any, env: StripeEnv) {
 
 async function handleInvoicePaid(invoice: any, env: StripeEnv) {
   // Record each successful subscription invoice as a donation row for the registry/receipts
-  if (!invoice.subscription) return;
-  const userId = invoice.subscription_details?.metadata?.userId || invoice.metadata?.userId || null;
-  const kind = invoice.subscription_details?.metadata?.kind || invoice.metadata?.kind || "monthly";
+  const details = invoice.parent?.subscription_details ?? invoice.subscription_details;
+  const subscriptionId = invoice.subscription || details?.subscription;
+  if (!subscriptionId) return;
+  const userId = details?.metadata?.userId || invoice.metadata?.userId || null;
+  const kind = details?.metadata?.kind || invoice.metadata?.kind || "monthly";
+  // Storage plan payments are a paid service, not gifts: keep them out of the donor records.
+  if (kind === STORAGE_KIND) return;
   await getSupabase().from("donations").upsert(
     {
       user_id: userId,
@@ -102,7 +187,7 @@ async function handleInvoicePaid(invoice: any, env: StripeEnv) {
       currency: (invoice.currency || "eur").toLowerCase(),
       kind,
       stripe_session_id: `invoice_${invoice.id}`,
-      stripe_subscription_id: invoice.subscription,
+      stripe_subscription_id: subscriptionId,
       stripe_customer_id: typeof invoice.customer === "string" ? invoice.customer : null,
       status: "completed",
       environment: env,
