@@ -48,7 +48,7 @@ async function buildPdf(r: Receipt): Promise<Uint8Array> {
   page.drawText(FOUNDATION.short_name.toUpperCase(), {
     x: marginX, y, size: 9, font: bold, color: muted,
   });
-  y -= 14;
+  y -= 28;
   page.drawText("Donation receipt", { x: marginX, y, size: 22, font: serif, color: ink });
 
   // Right-aligned meta
@@ -88,7 +88,7 @@ async function buildPdf(r: Receipt): Promise<Uint8Array> {
 
   // Amount block
   page.drawText("GIFT RECEIVED", { x: marginX, y, size: 8, font: bold, color: muted });
-  y -= 22;
+  y -= 36;
   page.drawText(eur(r.amount_eur), { x: marginX, y, size: 32, font: serif, color: ink });
   y -= 24;
 
