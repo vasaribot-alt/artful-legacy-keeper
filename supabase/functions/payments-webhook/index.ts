@@ -1,8 +1,11 @@
-// Webhook for built-in payments (donations + collector access subscriptions).
+// Webhook for built-in payments: gifts (one-off, monthly, annual collector gift) and storage plans.
 // Stripe sends events here at /payments-webhook?env=sandbox|live
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { type StripeEnv, verifyWebhook } from "../_shared/stripe.ts";
 import { STORAGE_KIND, planGrantsStorage, slugFromStoragePriceId } from "../_shared/storagePlan.ts";
+import { giftKindForPrice, giftStatusForPayment, receiptNumber } from "../_shared/gifts.ts";
+import { FOUNDATION } from "../_shared/foundation.ts";
+import { sendTemplateEmail } from "../_shared/transactional-email-templates/send-email.ts";
 
 let _supabase: ReturnType<typeof createClient> | null = null;
 function getSupabase() {
@@ -15,35 +18,89 @@ function getSupabase() {
   return _supabase;
 }
 
-function kindFromMetadata(meta: Record<string, string> | undefined, fallback: string): string {
-  return meta?.kind || fallback;
+const GIFT_LABEL: Record<string, string> = {
+  one_off: "One-off gift",
+  monthly: "Monthly gift",
+  annual: "Annual gift",
+  collector_access: "Annual collector gift",
+};
+
+// Sends the thank-you email with receipt details once per gift.
+async function sendReceiptOnce(sessionKey: string) {
+  const db = getSupabase();
+  const { data: claimed } = await db
+    .from("donations")
+    .update({ receipt_sent_at: new Date().toISOString() })
+    .eq("stripe_session_id", sessionKey)
+    .eq("status", "completed")
+    .is("receipt_sent_at", null)
+    .not("email", "is", null)
+    .select("id, email, donor_name, amount_cents, currency, kind, environment, created_at");
+  const gift = (claimed as any[] | null)?.[0];
+  if (!gift) return;
+  // Addresses that cannot receive mail (used in automated checks) are skipped.
+  if (/@example\.(com|org|net)$/i.test(gift.email)) return;
+  try {
+    await sendTemplateEmail("donation-receipt", gift.email, {
+      idempotencyKey: `donation-receipt-${gift.id}`,
+      replyTo: FOUNDATION.email,
+      templateData: {
+        donorName: gift.donor_name ?? undefined,
+        amount: new Intl.NumberFormat("en-IE", { style: "currency", currency: (gift.currency || "eur").toUpperCase() })
+          .format(gift.amount_cents / 100),
+        date: new Date(gift.created_at).toLocaleDateString("en-GB", { year: "numeric", month: "long", day: "numeric" }),
+        receiptNumber: receiptNumber(gift),
+        giftType: GIFT_LABEL[gift.kind] ?? "Gift",
+        isTest: gift.environment === "sandbox",
+        recurring: gift.kind !== "one_off",
+        foundation: {
+          legal_name: FOUNDATION.legal_name,
+          address: `${FOUNDATION.address_line_1}, ${FOUNDATION.address_line_2}, ${FOUNDATION.country}`,
+          kvk: FOUNDATION.kvk,
+          rsin: FOUNDATION.rsin,
+          email: FOUNDATION.email,
+        },
+      },
+    });
+  } catch (e) {
+    // Let a later notice for the same gift try again.
+    console.error("payments-webhook: receipt email failed", gift.id, e);
+    await db.from("donations").update({ receipt_sent_at: null }).eq("id", gift.id);
+  }
 }
 
-async function handleCheckoutCompleted(session: any, env: StripeEnv) {
-  const userId: string | null = session.metadata?.userId || null;
-  const kind = kindFromMetadata(session.metadata, session.mode === "subscription" ? "monthly" : "one_off");
-  const amountCents = session.amount_total ?? null;
+// A one-off gift. Bank payments that settle later stay "pending" until the money arrives.
+async function handleCheckoutCompleted(session: any, env: StripeEnv, outcome?: "completed" | "failed") {
+  const kind = session.metadata?.kind;
+  if (session.mode !== "payment" || kind === STORAGE_KIND) return; // recurring gifts and plans: handled by their own notices
+  const status = outcome ?? giftStatusForPayment(session.payment_status);
+  await getSupabase().from("donations").upsert(
+    {
+      user_id: session.metadata?.userId || null,
+      email: session.customer_details?.email || session.customer_email || null,
+      donor_name: session.customer_details?.name || null,
+      amount_cents: session.amount_total ?? 0,
+      currency: (session.currency || "eur").toLowerCase(),
+      kind: "one_off",
+      stripe_session_id: session.id,
+      stripe_payment_intent_id: typeof session.payment_intent === "string" ? session.payment_intent : null,
+      stripe_customer_id: typeof session.customer === "string" ? session.customer : null,
+      status,
+      environment: env,
+    },
+    { onConflict: "stripe_session_id" },
+  );
+  if (status === "completed") await sendReceiptOnce(session.id);
+}
 
-  if (session.mode === "payment" && kind !== STORAGE_KIND) {
-    // One-off donation
-    await getSupabase().from("donations").upsert(
-      {
-        user_id: userId,
-        email: session.customer_details?.email || session.customer_email || null,
-        donor_name: session.customer_details?.name || null,
-        amount_cents: amountCents,
-        currency: (session.currency || "eur").toLowerCase(),
-        kind,
-        stripe_session_id: session.id,
-        stripe_payment_intent_id: session.payment_intent || null,
-        stripe_customer_id: typeof session.customer === "string" ? session.customer : null,
-        status: "completed",
-        environment: env,
-      },
-      { onConflict: "stripe_session_id" },
-    );
-  }
-  // Subscription mode is handled by customer.subscription.* events
+// A refunded one-off gift is no longer counted as received.
+async function handleChargeRefunded(charge: any, env: StripeEnv) {
+  const paymentIntent = typeof charge.payment_intent === "string" ? charge.payment_intent : charge.payment_intent?.id;
+  if (!paymentIntent || !charge.refunded) return;
+  await getSupabase().from("donations")
+    .update({ status: "refunded" })
+    .eq("stripe_payment_intent_id", paymentIntent)
+    .eq("environment", env);
 }
 
 function isStorageSubscription(sub: any): boolean {
@@ -87,10 +144,10 @@ async function handleStorageSubscription(sub: any, env: StripeEnv, deleted: bool
 
   const { data: row } = await db
     .from("tier_subscriptions")
-    .select("stripe_subscription_id, status")
+    .select("stripe_subscription_id, status, pending_tier_id")
     .eq("user_id", userId)
     .maybeSingle();
-  const stored = row as { stripe_subscription_id: string | null; status: string } | null;
+  const stored = row as { stripe_subscription_id: string | null; status: string; pending_tier_id: string | null } | null;
   const status: string = deleted ? "canceled" : sub.status;
   // An old subscription ending must not take away a newer running plan.
   if (
@@ -110,6 +167,8 @@ async function handleStorageSubscription(sub: any, env: StripeEnv, deleted: bool
       status,
       current_period_end: periodEnd ? new Date(periodEnd * 1000).toISOString() : null,
       cancel_at_period_end: Boolean(sub.cancel_at_period_end || sub.cancel_at),
+      // A waiting smaller plan is over once it has started, or when nothing is scheduled any more.
+      ...((!sub.schedule || !planGrantsStorage(status) || stored?.pending_tier_id === tierId) && { pending_tier_id: null }),
       updated_at: new Date().toISOString(),
     },
     { onConflict: "user_id" },
@@ -124,35 +183,30 @@ async function handleStorageSubscription(sub: any, env: StripeEnv, deleted: bool
   );
 }
 
+// A recurring gift. Gifts from donors who are not signed in are recorded too, without an account.
 async function handleSubscriptionUpsert(sub: any, env: StripeEnv) {
   if (isStorageSubscription(sub)) return handleStorageSubscription(sub, env, false);
-  const userId = sub.metadata?.userId;
-  if (!userId) {
-    console.warn("subscription has no userId metadata", sub.id);
-    return;
-  }
   const item = sub.items?.data?.[0];
-  const priceId = item?.price?.metadata?.lovable_external_id || item?.price?.id;
-  const productId = item?.price?.product;
-  const amountCents = item?.price?.unit_amount ?? null;
-  const kind = kindFromMetadata(sub.metadata, "monthly");
+  const priceId = item?.price?.lookup_key || item?.price?.metadata?.lovable_external_id || item?.price?.id;
+  // The kind follows the price; anything else is recorded as a monthly gift.
+  const kind = giftKindForPrice(priceId) ?? "monthly";
   const periodStart = item?.current_period_start ?? sub.current_period_start;
   const periodEnd = item?.current_period_end ?? sub.current_period_end;
 
   await getSupabase().from("donation_subscriptions").upsert(
     {
-      user_id: userId,
+      user_id: sub.metadata?.userId || null,
       stripe_subscription_id: sub.id,
       stripe_customer_id: typeof sub.customer === "string" ? sub.customer : sub.customer?.id,
       price_id: priceId,
-      product_id: productId,
+      product_id: item?.price?.product,
       kind,
       status: sub.status,
-      amount_cents: amountCents,
+      amount_cents: item?.price?.unit_amount ?? null,
       currency: (item?.price?.currency || "eur").toLowerCase(),
       current_period_start: periodStart ? new Date(periodStart * 1000).toISOString() : null,
       current_period_end: periodEnd ? new Date(periodEnd * 1000).toISOString() : null,
-      cancel_at_period_end: sub.cancel_at_period_end || false,
+      cancel_at_period_end: Boolean(sub.cancel_at_period_end || sub.cancel_at),
       environment: env,
       updated_at: new Date().toISOString(),
     },
@@ -175,9 +229,11 @@ async function handleInvoicePaid(invoice: any, env: StripeEnv) {
   const subscriptionId = invoice.subscription || details?.subscription;
   if (!subscriptionId) return;
   const userId = details?.metadata?.userId || invoice.metadata?.userId || null;
-  const kind = details?.metadata?.kind || invoice.metadata?.kind || "monthly";
+  const rawKind = details?.metadata?.kind || invoice.metadata?.kind || "monthly";
   // Storage plan payments are a paid service, not gifts: keep them out of the donor records.
-  if (kind === STORAGE_KIND) return;
+  if (rawKind === STORAGE_KIND) return;
+  if (!invoice.amount_paid) return; // nothing was received
+  const kind = ["monthly", "annual", "collector_access"].includes(rawKind) ? rawKind : "monthly";
   await getSupabase().from("donations").upsert(
     {
       user_id: userId,
@@ -194,6 +250,14 @@ async function handleInvoicePaid(invoice: any, env: StripeEnv) {
     },
     { onConflict: "stripe_session_id" },
   );
+  // Keep the donor's email on the running gift, so the Foundation can reach a donor without an account.
+  if (invoice.customer_email) {
+    await getSupabase().from("donation_subscriptions")
+      .update({ email: invoice.customer_email })
+      .eq("stripe_subscription_id", subscriptionId)
+      .is("email", null);
+  }
+  await sendReceiptOnce(`invoice_${invoice.id}`);
 }
 
 Deno.serve(async (req) => {
@@ -209,6 +273,15 @@ Deno.serve(async (req) => {
     switch (event.type) {
       case "checkout.session.completed":
         await handleCheckoutCompleted(event.data.object, env);
+        break;
+      case "checkout.session.async_payment_succeeded":
+        await handleCheckoutCompleted(event.data.object, env, "completed");
+        break;
+      case "checkout.session.async_payment_failed":
+        await handleCheckoutCompleted(event.data.object, env, "failed");
+        break;
+      case "charge.refunded":
+        await handleChargeRefunded(event.data.object, env);
         break;
       case "customer.subscription.created":
       case "customer.subscription.updated":

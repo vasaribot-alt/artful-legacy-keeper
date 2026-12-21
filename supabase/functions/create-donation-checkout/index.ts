@@ -1,39 +1,47 @@
-// Public donation checkout: one-off (any amount) OR recurring (monthly/annual via priceId).
-// No auth required — anyone can donate. If a logged-in user is detected via Authorization
-// header, we link the donation to their account.
+// Gift checkout: a one-off gift of any amount, a monthly gift, or the annual collector gift.
+// Anyone can give. A signed-in donor's gift is linked to their account.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { type StripeEnv, createStripeClient } from "../_shared/stripe.ts";
+import { z } from "https://esm.sh/zod@3.23.8";
+import { createStripeClient } from "../_shared/stripe.ts";
+import { resolveOrCreateCustomer } from "../_shared/stripeCustomer.ts";
+import { giftKindForPrice, isAllowedReturnUrl } from "../_shared/gifts.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
+const Body = z.object({
+  environment: z.enum(["sandbox", "live"]),
+  priceId: z.string().regex(/^[a-zA-Z0-9_-]+$/).optional(),
+  amountCents: z.number().int().min(100).max(100_000_000).optional(),
+  email: z.string().email().max(254).optional(),
+  returnUrl: z.string().max(500).optional(),
+}).refine((b) => Boolean(b.priceId) !== Boolean(b.amountCents), {
+  message: "Provide either priceId or amountCents",
+});
+
+const GIFT_DESCRIPTION: Record<string, string> = {
+  monthly: "Monthly gift to the Global Artist Registry Foundation (Dutch stichting). Donations are gifts and not subject to VAT.",
+  collector_access: "Annual gift to the Global Artist Registry Foundation (Dutch stichting). Donations are gifts and not subject to VAT.",
+};
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
-  if (req.method !== "POST") return new Response("Method not allowed", { status: 405 });
+  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
   try {
-    const body = await req.json().catch(() => ({}));
-    if (body.environment !== "live" && body.environment !== "sandbox") {
-      return json({ error: "Payments are not configured" }, 400);
+    const parsed = Body.safeParse(await req.json().catch(() => ({})));
+    if (!parsed.success) {
+      return json({ error: "Invalid request", fields: parsed.error.flatten().fieldErrors }, 400);
     }
-    const env: StripeEnv = body.environment;
-    const returnUrl: string = body.returnUrl || "https://globalartistregistry.org/donate/thanks?session_id={CHECKOUT_SESSION_ID}";
+    const body = parsed.data;
+    const env = body.environment;
+    const returnUrl = isAllowedReturnUrl(body.returnUrl)
+      ? body.returnUrl
+      : "https://globalartistregistry.org/donate/thanks?session_id={CHECKOUT_SESSION_ID}";
 
-    // Two modes: priceId (recurring product) OR amountCents (one-off custom amount)
-    const priceId: string | undefined = body.priceId;
-    const amountCents: number | undefined = body.amountCents;
-    const kind: string = body.kind || "one_off"; // one_off | monthly | annual | collector_access
-
-    if (!priceId && !amountCents) {
-      return json({ error: "Provide priceId or amountCents" }, 400);
-    }
-    if (amountCents && (amountCents < 100 || amountCents > 1_000_000_00)) {
-      return json({ error: "Invalid amount" }, 400);
-    }
-
-    // Resolve optional logged-in user
+    // A signed-in donor is recognised from their session; guests give without an account.
     let userId: string | undefined;
     let customerEmail: string | undefined = body.email;
     const authHeader = req.headers.get("Authorization");
@@ -46,46 +54,50 @@ Deno.serve(async (req) => {
       const { data } = await supabase.auth.getUser();
       if (data?.user) {
         userId = data.user.id;
-        customerEmail = customerEmail || data.user.email || undefined;
+        customerEmail = data.user.email || customerEmail;
       }
     }
 
     const stripe = createStripeClient(env);
+    // A signed-in donor always uses the same payment customer, so their gifts can be found later.
+    const customerId = userId
+      ? await resolveOrCreateCustomer(stripe, { email: customerEmail, userId })
+      : undefined;
+    const who = customerId
+      ? { customer: customerId }
+      : customerEmail ? { customer_email: customerEmail } : {};
 
     let sessionPayload: any;
 
-    if (priceId) {
-      // Resolve human-readable priceId to Stripe price via lookup_keys
-      const prices = await stripe.prices.list({ lookup_keys: [priceId] });
-      if (!prices.data.length) return json({ error: "Price not found" }, 404);
-      const stripePrice = prices.data[0];
-      const isRecurring = stripePrice.type === "recurring";
-
+    if (body.priceId) {
+      // The kind of gift follows the price; the browser cannot choose it.
+      const kind = giftKindForPrice(body.priceId);
+      if (!kind) return json({ error: "Price not found" }, 404);
+      if (kind === "collector_access") {
+        if (!userId) return json({ error: "Please sign in first" }, 401);
+        const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+        const { data: running } = await admin.rpc("has_collector_access", { _user_id: userId, _env: env });
+        if (running) return json({ error: "already_giving", message: "Your annual gift is already running." }, 409);
+      }
+      const prices = await stripe.prices.list({ lookup_keys: [body.priceId] });
+      if (!prices.data.length || prices.data[0].type !== "recurring") return json({ error: "Price not found" }, 404);
+      const metadata = { kind, ...(userId && { userId }) };
       sessionPayload = {
-        line_items: [{ price: stripePrice.id, quantity: 1 }],
-        mode: isRecurring ? "subscription" : "payment",
+        line_items: [{ price: prices.data[0].id, quantity: 1 }],
+        mode: "subscription",
         ui_mode: "embedded_page",
         return_url: returnUrl,
-        ...(customerEmail && { customer_email: customerEmail }),
-        metadata: {
-          kind,
-          ...(userId && { userId }),
-        },
-        ...(isRecurring && {
-          subscription_data: {
-            metadata: { kind, ...(userId && { userId }) },
-            description: "Annual gift to the Global Artist Registry Foundation (Dutch stichting). Donations are gifts and not subject to VAT.",
-          },
-        }),
+        ...who,
+        metadata,
+        subscription_data: { metadata, description: GIFT_DESCRIPTION[kind] },
       };
     } else {
-      // One-off custom amount via price_data
       sessionPayload = {
         line_items: [{
           price_data: {
             currency: "eur",
             product_data: { name: "Donation to the Global Artist Registry Foundation" },
-            unit_amount: amountCents!,
+            unit_amount: body.amountCents!,
           },
           quantity: 1,
         }],
@@ -94,13 +106,12 @@ Deno.serve(async (req) => {
         return_url: returnUrl,
         // Shown as the description of the payment in the payments overview.
         payment_intent_data: { description: "Donation to the Global Artist Registry Foundation" },
-        ...(customerEmail && { customer_email: customerEmail }),
+        ...who,
         metadata: { kind: "one_off", ...(userId && { userId }) },
       };
     }
 
     const session = await stripe.checkout.sessions.create(sessionPayload);
-
     return json({ clientSecret: session.client_secret });
   } catch (err) {
     console.error("create-donation-checkout error", err);

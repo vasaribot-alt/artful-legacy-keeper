@@ -1673,6 +1673,7 @@ export type Database = {
           currency: string
           current_period_end: string | null
           current_period_start: string | null
+          email: string | null
           environment: string
           id: string
           kind: string
@@ -1682,7 +1683,7 @@ export type Database = {
           stripe_customer_id: string
           stripe_subscription_id: string
           updated_at: string
-          user_id: string
+          user_id: string | null
         }
         ComputedFields: never
         Insert: {
@@ -1692,6 +1693,7 @@ export type Database = {
           currency?: string
           current_period_end?: string | null
           current_period_start?: string | null
+          email?: string | null
           environment?: string
           id?: string
           kind: string
@@ -1701,7 +1703,7 @@ export type Database = {
           stripe_customer_id: string
           stripe_subscription_id: string
           updated_at?: string
-          user_id: string
+          user_id?: string | null
         }
         Update: {
           amount_cents?: number | null
@@ -1710,6 +1712,7 @@ export type Database = {
           currency?: string
           current_period_end?: string | null
           current_period_start?: string | null
+          email?: string | null
           environment?: string
           id?: string
           kind?: string
@@ -1719,7 +1722,7 @@ export type Database = {
           stripe_customer_id?: string
           stripe_subscription_id?: string
           updated_at?: string
-          user_id?: string
+          user_id?: string | null
         }
         Relationships: []
       }
@@ -1733,6 +1736,7 @@ export type Database = {
           environment: string
           id: string
           kind: string
+          receipt_sent_at: string | null
           status: string
           stripe_customer_id: string | null
           stripe_payment_intent_id: string | null
@@ -1750,6 +1754,7 @@ export type Database = {
           environment?: string
           id?: string
           kind: string
+          receipt_sent_at?: string | null
           status?: string
           stripe_customer_id?: string | null
           stripe_payment_intent_id?: string | null
@@ -1766,6 +1771,7 @@ export type Database = {
           environment?: string
           id?: string
           kind?: string
+          receipt_sent_at?: string | null
           status?: string
           stripe_customer_id?: string | null
           stripe_payment_intent_id?: string | null
@@ -4152,6 +4158,7 @@ export type Database = {
           created_at: string
           current_period_end: string | null
           id: string
+          pending_tier_id: string | null
           status: string
           stripe_customer_id: string | null
           stripe_subscription_id: string | null
@@ -4165,6 +4172,7 @@ export type Database = {
           created_at?: string
           current_period_end?: string | null
           id?: string
+          pending_tier_id?: string | null
           status?: string
           stripe_customer_id?: string | null
           stripe_subscription_id?: string | null
@@ -4177,6 +4185,7 @@ export type Database = {
           created_at?: string
           current_period_end?: string | null
           id?: string
+          pending_tier_id?: string | null
           status?: string
           stripe_customer_id?: string | null
           stripe_subscription_id?: string | null
@@ -4185,6 +4194,13 @@ export type Database = {
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "tier_subscriptions_pending_tier_id_fkey"
+            columns: ["pending_tier_id"]
+            isOneToOne: false
+            referencedRelation: "storage_tiers"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "tier_subscriptions_tier_id_fkey"
             columns: ["tier_id"]

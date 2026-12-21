@@ -3,23 +3,9 @@ import { createClient } from "npm:@supabase/supabase-js@2.45.0";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { PDFDocument, StandardFonts, rgb } from "npm:pdf-lib@1.17.1";
 import { getCallerId, callerHasRole } from "../_shared/auth.ts";
+import { FOUNDATION } from "../_shared/foundation.ts";
+import { receiptNumber } from "../_shared/gifts.ts";
 
-// Foundation registration placeholders — fill in once KvK approves the stichting.
-const FOUNDATION = {
-  legal_name: "Stichting Global Artist Registry Foundation",
-  short_name: "Global Artist Registry Foundation",
-  address_line_1: Deno.env.get("FOUNDATION_ADDRESS_1") ?? "[Address line 1]",
-  address_line_2: Deno.env.get("FOUNDATION_ADDRESS_2") ?? "[Postal code & city]",
-  country: Deno.env.get("FOUNDATION_COUNTRY") ?? "The Netherlands",
-  kvk: Deno.env.get("FOUNDATION_KVK") ?? "[KvK number — pending]",
-  rsin: Deno.env.get("FOUNDATION_RSIN") ?? "[RSIN — pending]",
-  iban: Deno.env.get("FOUNDATION_IBAN") ?? "[IBAN — pending]",
-  bic: Deno.env.get("FOUNDATION_BIC") ?? "[BIC — pending]",
-  signatory_name: Deno.env.get("FOUNDATION_SIGNATORY_NAME") ?? "[Board member name]",
-  signatory_role: Deno.env.get("FOUNDATION_SIGNATORY_ROLE") ?? "Board member",
-  email: Deno.env.get("FOUNDATION_EMAIL") ?? "support@globalartistregistry.org",
-  website: "globalartistregistry.org",
-};
 
 interface Receipt {
   receipt_number: string;
@@ -229,6 +215,12 @@ Deno.serve(async (req) => {
     let receipt: Receipt;
 
     if (preview) {
+      // A free-form receipt can only be made by foundation staff.
+      if (!(await callerHasRole(callerId, "foundation"))) {
+        return new Response(JSON.stringify({ error: "Forbidden" }), {
+          status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
       receipt = preview;
     } else if (donation_id) {
       const supabase = createClient(
@@ -251,18 +243,27 @@ Deno.serve(async (req) => {
           status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
+      if (data.status !== "completed") {
+        return new Response(JSON.stringify({ error: "This gift has no receipt because the payment was not completed." }), {
+          status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
       receipt = {
-        receipt_number: `GARF-${new Date(data.created_at).getFullYear()}-${String(data.id).slice(0, 8).toUpperCase()}`,
+        receipt_number: receiptNumber(data),
         issued_at: data.created_at,
-        donor_name: data.donor_name ?? "Anonymous donor",
-        donor_email: data.donor_email,
+        donor_name: data.donor_name ?? data.email ?? "Anonymous donor",
+        donor_email: data.email,
         donor_address: null,
-        amount_eur: Number(data.amount_eur ?? 0),
-        payment_method: data.payment_method ?? "stripe_card",
+        amount_eur: Number(data.amount_cents ?? 0) / 100,
+        payment_method: "stripe_card",
         payment_reference: data.stripe_payment_intent_id ?? data.stripe_session_id ?? null,
-        donation_type: data.donation_type ?? "one_off",
-        notes: null,
+        donation_type: data.kind ?? "one_off",
+        notes: data.environment === "sandbox" ? "Test payment. No money was received." : null,
       };
+    } else if (!(await callerHasRole(callerId, "foundation"))) {
+      return new Response(JSON.stringify({ error: "Forbidden" }), {
+        status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
     } else {
       // Sample preview so the route is usable while bank details are pending
       receipt = {

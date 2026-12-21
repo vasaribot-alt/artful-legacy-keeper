@@ -1,6 +1,7 @@
 // Foundation-admin only: permanently delete a user account and their data.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "../_shared/cors.ts";
+import { type StripeEnv, createStripeClient } from "../_shared/stripe.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_ROLE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -36,6 +37,35 @@ Deno.serve(async (req) => {
     const { userId } = await req.json();
     if (!userId || typeof userId !== "string") return json({ error: "userId required" }, 400);
     if (userId === caller.id) return json({ error: "You cannot delete your own account" }, 400);
+
+    // Stop every running plan or gift first, so a removed account is never charged again.
+    const [{ data: plan }, { data: gifts }] = await Promise.all([
+      admin.from("tier_subscriptions").select("stripe_subscription_id, status").eq("user_id", userId),
+      admin.from("donation_subscriptions").select("stripe_subscription_id, status").eq("user_id", userId),
+    ]);
+    const running = [...(plan ?? []), ...(gifts ?? [])]
+      .filter((r) => r.stripe_subscription_id && !["canceled", "incomplete_expired"].includes(r.status))
+      .map((r) => r.stripe_subscription_id as string);
+    for (const subId of running) {
+      for (const env of ["live", "sandbox"] as StripeEnv[]) {
+        if (!Deno.env.get(env === "live" ? "STRIPE_LIVE_API_KEY" : "STRIPE_SANDBOX_API_KEY")) continue;
+        const stripe = createStripeClient(env);
+        let found: { status: string } | null = null;
+        try {
+          found = await stripe.subscriptions.retrieve(subId);
+        } catch (_e) {
+          continue; // belongs to the other payment environment
+        }
+        if (found.status === "canceled" || found.status === "incomplete_expired") break;
+        try {
+          await stripe.subscriptions.cancel(subId);
+        } catch (e) {
+          console.error("admin-delete-user: could not stop payment", subId, e);
+          return json({ error: "This account has a running payment that could not be stopped. The account was not deleted; please try again." }, 409);
+        }
+        break;
+      }
+    }
 
     // Remove owned records that would block the auth user deletion.
     const ownerTables: Array<[string, string]> = [

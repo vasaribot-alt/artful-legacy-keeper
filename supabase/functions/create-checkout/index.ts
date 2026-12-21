@@ -5,6 +5,8 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { type StripeEnv, createStripeClient } from "../_shared/stripe.ts";
 import { upgradeAfterPayment } from "./upgrade.ts";
+import { resolveOrCreateCustomer } from "../_shared/stripeCustomer.ts";
+import { isAllowedReturnUrl } from "../_shared/gifts.ts";
 import {
   STORAGE_KIND,
   isPaidStorageSlug,
@@ -23,39 +25,6 @@ function json(body: unknown, status = 200) {
     status,
     headers: { ...corsHeaders, "Content-Type": "application/json" },
   });
-}
-
-async function resolveOrCreateCustomer(
-  stripe: ReturnType<typeof createStripeClient>,
-  options: { email?: string; userId?: string },
-): Promise<string> {
-  if (options.userId && !/^[a-zA-Z0-9_-]+$/.test(options.userId)) {
-    throw new Error("Invalid userId");
-  }
-  if (options.userId) {
-    const found = await stripe.customers.search({
-      query: `metadata['userId']:'${options.userId}'`,
-      limit: 1,
-    });
-    if (found.data.length) return found.data[0].id;
-  }
-  if (options.email) {
-    const existing = await stripe.customers.list({ email: options.email, limit: 1 });
-    if (existing.data.length) {
-      const customer = existing.data[0];
-      if (options.userId && customer.metadata?.userId !== options.userId) {
-        await stripe.customers.update(customer.id, {
-          metadata: { ...customer.metadata, userId: options.userId },
-        });
-      }
-      return customer.id;
-    }
-  }
-  const created = await stripe.customers.create({
-    ...(options.email && { email: options.email }),
-    ...(options.userId && { metadata: { userId: options.userId } }),
-  });
-  return created.id;
 }
 
 Deno.serve(async (req) => {
@@ -81,7 +50,7 @@ Deno.serve(async (req) => {
     const env: StripeEnv = body.environment;
     const slug = body.tier_slug;
     if (!isPaidStorageSlug(slug)) return json({ error: "invalid_tier" }, 400);
-    const returnUrl: string = typeof body.returnUrl === "string" && body.returnUrl
+    const returnUrl: string = isAllowedReturnUrl(body.returnUrl)
       ? body.returnUrl
       : "https://globalartistregistry.org/storage-tiers?checkout=success";
 
@@ -122,15 +91,23 @@ Deno.serve(async (req) => {
         );
         const scheduleId: string | null = typeof sub.schedule === "string" ? sub.schedule : sub.schedule?.id ?? null;
 
-        if (timing === "same" && item.price.id === newPrice.id) {
-          return json({ error: "already_on_plan" }, 409);
+        if (item.price.id === newPrice.id) {
+          // Choosing the current plan again drops a waiting smaller plan and keeps the plan running.
+          if (scheduleId) await stripe.subscriptionSchedules.release(scheduleId);
+          if (sub.cancel_at_period_end) await stripe.subscriptions.update(sub.id, { cancel_at_period_end: false });
+          await admin.from("tier_subscriptions")
+            .update({ pending_tier_id: null, cancel_at_period_end: false, updated_at: new Date().toISOString() })
+            .eq("user_id", user.id);
+          return json({ changed: "kept", tier: tier.name });
         }
 
         if (timing === "next_period") {
           const schedule = scheduleId
             ? await stripe.subscriptionSchedules.retrieve(scheduleId)
             : await stripe.subscriptionSchedules.create({ from_subscription: sub.id });
-          const current = schedule.phases[0];
+          // The running phase is the one the paid month belongs to; earlier phases are finished.
+          const current = schedule.phases.find((p: any) => p.start_date === schedule.current_phase?.start_date)
+            ?? schedule.phases[schedule.phases.length - 1];
           await stripe.subscriptionSchedules.update(schedule.id, {
             end_behavior: "release",
             phases: [
@@ -142,6 +119,11 @@ Deno.serve(async (req) => {
               { items: [{ price: newPrice.id, quantity: 1 }] },
             ],
           });
+          // A smaller plan chosen after stopping means the artist wants to continue.
+          if (sub.cancel_at_period_end) await stripe.subscriptions.update(sub.id, { cancel_at_period_end: false });
+          await admin.from("tier_subscriptions")
+            .update({ pending_tier_id: tier.id, cancel_at_period_end: false, updated_at: new Date().toISOString() })
+            .eq("user_id", user.id);
           return json({
             changed: "next_period",
             tier: tier.name,
@@ -151,6 +133,7 @@ Deno.serve(async (req) => {
 
         // Bigger plan now: drop any waiting smaller plan, then charge the difference.
         if (scheduleId) await stripe.subscriptionSchedules.release(scheduleId);
+        await admin.from("tier_subscriptions").update({ pending_tier_id: null }).eq("user_id", user.id);
         await stripe.subscriptions.update(sub.id, {
           cancel_at_period_end: false,
           metadata,

@@ -12,7 +12,9 @@ export interface TemplateEntry {
 }
 
 import { template as galleryArtistInvitation } from './gallery-artist-invitation.tsx'
+import { template as donationReceipt } from './donation-receipt.tsx'
 
 export const TEMPLATES: Record<string, TemplateEntry> = {
   'gallery-artist-invitation': galleryArtistInvitation,
+  'donation-receipt': donationReceipt,
 }

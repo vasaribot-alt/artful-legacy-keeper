@@ -1,3 +1,14 @@
+## Payment review and gap fixes (2026-12-21)
+- [x] Jan: EUR 75 collector gift is voluntary, workspace free; correct "reserved" wording
+- [ ] Stop/keep a monthly or annual gift from the site; "My gifts" page with receipts
+- [ ] Receipts: correct amounts and foundation details; automatic thank-you email (awaiting Jan's answer, building as yes)
+- [ ] Record recurring gifts from donors who are not signed in; mark refunded gifts; wait for delayed payments
+- [ ] Supporter overview counts card gifts and keeps test gifts out of totals
+- [ ] Storage plans: show waiting smaller plan, stop/keep in the site, page updates after payment
+- [ ] Removing an account stops its payments
+- [ ] Remove old unused payment code
+- [ ] Try storage plan purchase/change/stop as a signed-in artist (awaiting Jan's answer on a test account)
+
 ## Donor payments (2026-12-21)
 - [x] Collector registration and annual-gift page explain that all donation proceeds support contemporary artists’ archives; registration invitation checked in the browser without creating an account.
 - [x] Payment review safeguard fixed: bigger storage plans remain pending until the difference is paid; six rule tests passed and checkout service deployed. A real declined/3-D Secure upgrade still needs a signed-in artist test.
