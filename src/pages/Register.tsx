@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { CheckCircle2 } from "lucide-react";
+import { academySignupData } from "@/lib/academyLink";
 
 type Role = "artist" | "collector" | "registrar";
 
@@ -28,7 +29,19 @@ const Register = () => {
   const [registered, setRegistered] = useState(false);
   const [partnerOrg, setPartnerOrg] = useState<{ slug: string; name: string } | null>(null);
 
+  const [academy, setAcademy] = useState<{ name: string } | null>(null);
+  const [shareWithAcademy, setShareWithAcademy] = useState(false);
+
   const orgSlug = searchParams.get("org") || "";
+  const academyCode = searchParams.get("academy") || "";
+
+  useEffect(() => {
+    if (!academyCode) return;
+    supabase.rpc("get_academy_public", { _code: academyCode }).then(({ data }) => {
+      const row = Array.isArray(data) ? data[0] : data;
+      if (row) setAcademy({ name: row.name });
+    });
+  }, [academyCode]);
 
   useEffect(() => {
     const fromUrl = searchParams.get("invite");
@@ -82,6 +95,7 @@ const Register = () => {
           role: selectedRole,
           invite_code: inviteCode.trim().toUpperCase() || undefined,
           partner_org: partnerOrg?.slug || undefined,
+          ...(academy ? academySignupData(academyCode, selectedRole, shareWithAcademy) : {}),
         },
       },
     });
@@ -111,6 +125,30 @@ const Register = () => {
             <p className="text-xs text-muted-foreground mt-1">
               Registration is free for life. Your organisation only sees anonymous totals, never your records.
             </p>
+          </div>
+        )}
+        {academy && !registered && (
+          <div className="border border-border rounded-sm p-3 mb-6 space-y-2">
+            <p className="text-sm">
+              You are registering through <span className="font-medium">{academy.name}</span>.
+            </p>
+            <p className="text-xs text-muted-foreground">
+              Registration is free and your own choice. The academy never sees your works unless it asks and you approve.
+            </p>
+            {selectedRole === "artist" && (
+              <div className="flex items-start gap-2.5">
+                <input
+                  id="shareWithAcademy"
+                  type="checkbox"
+                  checked={shareWithAcademy}
+                  onChange={(e) => setShareWithAcademy(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 shrink-0 accent-foreground"
+                />
+                <Label htmlFor="shareWithAcademy" className="text-xs font-normal leading-relaxed">
+                  Let {academy.name} see my name on its list of registered students.
+                </Label>
+              </div>
+            )}
           </div>
         )}
 {registered ? (

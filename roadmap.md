@@ -1,3 +1,8 @@
+## Academy student links (2026-12-21)
+- [x] Each approved academy has its own student registration link; students tick a box to share their name; the academy sees totals and agreed names only, never works. Students can stop sharing or leave on their Artist Profile.
+- [ ] Jan to test with Test University: open the link, register a test student, check the list.
+- [ ] One-day lecture offer (EUR 500 + travel) is saved but shown nowhere and sent to nobody; awaits Jan.
+
 ## Optional collector photograph reuse (2026-12-20)
 - [x] Added explicit collector permission to single and bulk sends and an optional artist choice for a missing catalogue work; old requests have no copying permission.
 - [x] Independent artist-owned copy, quota check and atomic new-work/image verification; confirmed failures clean up, uncertain responses retain copies. Public previews require a separate artist choice. Existing images and GAWIDs are not overwritten.

@@ -20,6 +20,7 @@ import { AppLayout } from "@/components/AppLayout";
 import { ProfilePresentationView, type ProfileViewData } from "@/components/ProfilePresentationView";
 import { ManageRegistrarAccess } from "@/components/ManageRegistrarAccess";
 import { ResearchAccessRequests } from "@/components/research/ResearchAccessRequests";
+import { MyAcademies } from "@/components/research/MyAcademies";
 import { EstateSuccessorManager } from "@/components/EstateSuccessorManager";
 import { UnitPreferenceSetting } from "@/components/UnitPreferenceSetting";
 import { RegistrarCredentialsSummary } from "@/components/RegistrarCredentialsSummary";
@@ -856,6 +857,7 @@ const ArtistProfile = () => {
           </p>
           <ManageRegistrarAccess />
           <ResearchAccessRequests />
+          <MyAcademies />
         </section>
 
         <Separator />

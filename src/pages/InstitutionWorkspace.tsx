@@ -13,6 +13,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { toast } from "sonner";
 import { Landmark, Trash2 } from "lucide-react";
 import { formatGar, purposeError, researchAction } from "@/lib/researchAccess";
+import { AcademyStudentsCard } from "@/components/research/AcademyStudentsCard";
 
 const PAGE = 25;
 
@@ -230,6 +231,7 @@ const InstitutionWorkspace = () => {
             </div>
             {institution.status === "pending" && <p className="text-sm text-muted-foreground">GARF is reviewing this registration. The artist list opens once it is approved{isOwner ? "; you can already add your colleagues below" : ""}.</p>}
             {institution.status === "declined" && <p className="text-sm text-muted-foreground">GARF has not approved this registration, so research access is not available.</p>}
+            {institution.status === "approved" && <AcademyStudentsCard code={institution.student_link_code} />}
             {institution.status === "approved" && <ArtistSearch />}
             {isOwner && <StaffCard institutionId={institution.id} />}
           </>

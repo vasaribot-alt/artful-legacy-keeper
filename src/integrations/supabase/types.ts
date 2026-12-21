@@ -2793,6 +2793,39 @@ export type Database = {
           },
         ]
       }
+      institution_students: {
+        Row: {
+          id: string
+          institution_id: string
+          joined_at: string
+          share_name: boolean
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          institution_id: string
+          joined_at?: string
+          share_name?: boolean
+          user_id: string
+        }
+        Update: {
+          id?: string
+          institution_id?: string
+          joined_at?: string
+          share_name?: boolean
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "institution_students_institution_id_fkey"
+            columns: ["institution_id"]
+            isOneToOne: false
+            referencedRelation: "institutions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       institutions: {
         Row: {
           city: string | null
@@ -2804,6 +2837,7 @@ export type Database = {
           name: string
           owner_id: string
           status: string
+          student_link_code: string
           updated_at: string
           website: string | null
         }
@@ -2818,6 +2852,7 @@ export type Database = {
           name: string
           owner_id: string
           status?: string
+          student_link_code?: string
           updated_at?: string
           website?: string | null
         }
@@ -2831,6 +2866,7 @@ export type Database = {
           name?: string
           owner_id?: string
           status?: string
+          student_link_code?: string
           updated_at?: string
           website?: string | null
         }
@@ -4468,6 +4504,22 @@ export type Database = {
         Args: { _artist_id: string; _photo_path: string; _request_id: string }
         Returns: string
       }
+      get_academy_public: {
+        Args: { _code: string }
+        Returns: {
+          city: string
+          country: string
+          name: string
+          website: string
+        }[]
+      }
+      get_academy_student_summary: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          named: number
+          total: number
+        }[]
+      }
       get_artist_archive_usage: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -4845,6 +4897,19 @@ export type Database = {
         Args: { _artist_owner_id: string; _user_id: string }
         Returns: boolean
       }
+      join_academy: {
+        Args: { _code: string; _share_name: boolean }
+        Returns: undefined
+      }
+      leave_academy: { Args: { _institution_id: string }; Returns: undefined }
+      list_academy_students: {
+        Args: { _limit: number; _offset: number }
+        Returns: {
+          full_name: string
+          joined_at: string
+          student_id: string
+        }[]
+      }
       list_galleries_admin: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -4876,6 +4941,15 @@ export type Database = {
           staff_count: number
           status: string
           website: string
+        }[]
+      }
+      list_my_academies: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          institution_id: string
+          joined_at: string
+          name: string
+          share_name: boolean
         }[]
       }
       list_my_research_requests: {
@@ -5001,6 +5075,10 @@ export type Database = {
           _provenance?: string
           _share_name?: boolean
         }
+        Returns: undefined
+      }
+      set_academy_name_sharing: {
+        Args: { _institution_id: string; _share_name: boolean }
         Returns: undefined
       }
       user_institution_ids: {

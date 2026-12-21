@@ -57,6 +57,7 @@ const Donate = lazy(() => import("./pages/Donate"));
 const Support = lazy(() => import("./pages/Support"));
 const InvitationDownloads = lazy(() => import("./pages/InvitationDownloads"));
 const PartnerJoin = lazy(() => import("./pages/PartnerJoin"));
+const AcademyJoin = lazy(() => import("./pages/AcademyJoin"));
 const PartnerDashboard = lazy(() => import("./pages/PartnerDashboard"));
 const FoundationPartners = lazy(() => import("./pages/FoundationPartners"));
 const FoundationLinkedIn = lazy(() => import("./pages/FoundationLinkedIn"));
@@ -209,6 +210,7 @@ const App = () => (
           <Route path="/foundation/estates" element={<FoundationEstates />} />
           <Route path="/invite-friends" element={<InviteFriends />} />
           <Route path="/join/:slug" element={<PartnerJoin />} />
+          <Route path="/academy/:code" element={<AcademyJoin />} />
           <Route path="/partners/:slug" element={<PartnerDashboard />} />
           <Route path="/foundation/partners" element={<FoundationPartners />} />
           <Route path="*" element={<NotFound />} />
