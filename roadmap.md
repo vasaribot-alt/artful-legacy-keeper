@@ -1,3 +1,8 @@
+## Live payments verified (2026-12-21)
+- [x] Jan made a real EUR 1.00 one-off gift on the live site; recorded as completed in the live environment and the receipt email was sent to his address.
+- [x] Live payment account checked: Pro, Archive and Estate storage prices, the EUR 75 annual collector gift and a monthly gift price all exist and each checkout is ready. Nothing charged.
+- [ ] Not tried with real money: a monthly or annual gift reaching its renewal, a storage plan purchase, a declined card, a refund.
+
 ## Payment review and gap fixes (2026-12-21)
 - [x] Jan: EUR 75 collector gift is voluntary, workspace free; "reserved" wording corrected
 - [x] Stop/keep a monthly or annual gift from the site; "My gifts" page with receipts
@@ -9,7 +14,7 @@
 - [x] Old unused payment code removed
 - [x] Tried storage plans and the collector gift with the "GARF Payment Test" account
 - [ ] Jan to confirm the receipt signatory (Ingvar Straume, Secretary and Treasurer)
-- [ ] Jan to try a gift with his own email to see the thank-you email arrive
+- [x] Jan tried a gift with his own email: the thank-you receipt email was sent (22:02 UTC, live EUR 1.00 gift)
 - [ ] After go-live: add the "refunded" notice for real payments; refunds of recurring gifts are not marked automatically
 - [ ] Jan may delete the "GARF Payment Test" account under Registered Users when finished
 
@@ -17,8 +22,8 @@
 - [x] Collector registration and annual-gift page explain that all donation proceeds support contemporary artists’ archives; registration invitation checked in the browser without creating an account.
 - [x] Payment review safeguard fixed: bigger storage plans remain pending until the difference is paid; six rule tests passed and checkout service deployed. A real declined/3-D Secure upgrade still needs a signed-in artist test.
 - [x] Payments enabled again in test mode; one-off donations (any amount) and monthly donations of EUR 10, 25 and 50 set up. A EUR 75 test donation was paid on the donation page and recorded.
-- [ ] Real donations: Jan claims the payment account in the Payments tab (country: Netherlands), completes verification with the foundation's bank details, then the site is published.
-- [ ] Monthly donation paid through to the end, donation receipt email and the donor's own cancel page: not exercised.
+- [x] Real donations: Jan claimed the payment account (Netherlands), completed verification, and the site is published; a real EUR 1.00 gift went through.
+- [ ] Monthly donation paid through to its renewal: not exercised. The donation receipt email is confirmed sent for a real gift; the donor's own cancel page was tried only in test mode.
 - [x] Collector access gift (EUR 75/year) and storage plans (Pro 6, Archive 20, Estate 60 EUR/month) added to the test payment account; the collector access payment form opens.
 - [x] Storage plan payment connected with Jan's rules: stopped plan runs to the end of the paid month; bigger plan at once with the difference charged, smaller plan at the next month; files never deleted, uploads pause over the limit.
 - [ ] Storage plan purchase, move up, move down and stop are not exercised as a signed-in artist with the test card; a collector access payment is not paid through either.
