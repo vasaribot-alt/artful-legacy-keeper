@@ -219,7 +219,7 @@ export default function Donate() {
                 <div className="mt-4 space-y-2 text-sm">
                   <div className="flex justify-between gap-4">
                     <span className="text-muted-foreground">Account name</span>
-                    <span className="font-medium text-foreground">Global Artist Registry Foundation</span>
+                    <span className="font-medium text-foreground">Stichting Global Artist Registry Foundation</span>
                   </div>
                   <div className="flex justify-between gap-4">
                     <span className="text-muted-foreground">IBAN</span>
