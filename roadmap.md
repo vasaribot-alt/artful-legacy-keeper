@@ -1,4 +1,6 @@
 ## Donor payments (2026-12-21)
+- [x] Collector registration and annual-gift page explain that all donation proceeds support contemporary artists’ archives; registration invitation checked in the browser without creating an account.
+- [x] Payment review safeguard fixed: bigger storage plans remain pending until the difference is paid; six rule tests passed and checkout service deployed. A real declined/3-D Secure upgrade still needs a signed-in artist test.
 - [x] Payments enabled again in test mode; one-off donations (any amount) and monthly donations of EUR 10, 25 and 50 set up. A EUR 75 test donation was paid on the donation page and recorded.
 - [ ] Real donations: Jan claims the payment account in the Payments tab (country: Netherlands), completes verification with the foundation's bank details, then the site is published.
 - [ ] Monthly donation paid through to the end, donation receipt email and the donor's own cancel page: not exercised.

@@ -56,7 +56,7 @@ export default function CollectorAccess() {
             </div>
             <h1 className="font-serif text-3xl">Your collector access is active.</h1>
             <p className="mx-auto mt-4 max-w-md text-muted-foreground">
-              Thank you for supporting the Foundation. You can manage your annual gift below.
+              Thank you for supporting GARF. Your annual gift helps preserve archives for contemporary artists.
             </p>
             <div className="mt-8">
               <Button onClick={() => navigate("/dashboard")}>Go to dashboard</Button>
@@ -69,6 +69,9 @@ export default function CollectorAccess() {
               <p className="mx-auto mt-4 max-w-xl text-base leading-relaxed text-muted-foreground">
                 Manage your collection with archival-grade tools used by museums and estates.
                 Access is reserved for supporters of the Foundation through an annual gift of €75.
+              </p>
+              <p className="mx-auto mt-4 max-w-xl text-base leading-relaxed text-muted-foreground">
+                All donation proceeds support keeping archives for contemporary artists — preserving their work, documentation and stories for the future.
               </p>
             </div>
 

@@ -4,6 +4,7 @@
 // a smaller plan starts when the paid month ends.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { type StripeEnv, createStripeClient } from "../_shared/stripe.ts";
+import { upgradeAfterPayment } from "./upgrade.ts";
 import {
   STORAGE_KIND,
   isPaidStorageSlug,
@@ -151,11 +152,15 @@ Deno.serve(async (req) => {
         // Bigger plan now: drop any waiting smaller plan, then charge the difference.
         if (scheduleId) await stripe.subscriptionSchedules.release(scheduleId);
         await stripe.subscriptions.update(sub.id, {
-          items: [{ id: item.id, price: newPrice.id }],
-          proration_behavior: "always_invoice",
           cancel_at_period_end: false,
           metadata,
         });
+        const paid = await upgradeAfterPayment(
+          (params) => stripe.subscriptions.update(sub.id, params), item.id, newPrice.id,
+        );
+        if (!paid) {
+          return json({ error: "payment_required", message: "The upgrade is waiting for payment. Your current storage plan remains unchanged. Please check your payment method and try again." }, 402);
+        }
         return json({ changed: "now", tier: tier.name });
       }
     }

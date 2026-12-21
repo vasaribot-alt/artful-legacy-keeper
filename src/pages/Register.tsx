@@ -167,6 +167,16 @@ const Register = () => {
             <Button asChild className="w-full">
               <Link to="/login">Sign in</Link>
             </Button>
+            {selectedRole === "collector" && (
+              <div className="border-t border-border pt-4 space-y-3">
+                <p className="text-sm text-muted-foreground">
+                  Please consider making a gift to GARF. All donation proceeds support preserving archives for contemporary artists.
+                </p>
+                <Button asChild variant="outline" className="w-full">
+                  <Link to="/donate">Support artists’ archives</Link>
+                </Button>
+              </div>
+            )}
           </div>
         ) : (
           <form onSubmit={handleRegister} className="space-y-4">
@@ -229,6 +239,18 @@ const Register = () => {
             </div>
 
             {/* Invite code */}
+            {selectedRole === "collector" && (
+              <div className="border border-border rounded-sm p-4 space-y-2">
+                <h2 className="text-sm font-medium">Support contemporary artists’ archives</h2>
+                <p className="text-sm text-muted-foreground">
+                  As a collector, you can help preserve the stories and documentation behind contemporary art. We encourage you to make a gift to GARF: all donation proceeds support keeping archives for contemporary artists.
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  Creating your account does not take a payment. Collector workspace access is supported by an annual gift of €75.
+                </p>
+              </div>
+            )}
+
             <div>
               <Label htmlFor="inviteCode">Invite code <span className="text-muted-foreground font-normal">(optional)</span></Label>
               <Input
