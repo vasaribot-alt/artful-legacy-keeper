@@ -102,6 +102,10 @@ Deno.serve(async (req) => {
         }
 
         if (timing === "next_period") {
+          // A smaller plan chosen after stopping means the artist wants to continue: resume before scheduling.
+          if (sub.cancel_at_period_end && !scheduleId) {
+            await stripe.subscriptions.update(sub.id, { cancel_at_period_end: false });
+          }
           const schedule = scheduleId
             ? await stripe.subscriptionSchedules.retrieve(scheduleId)
             : await stripe.subscriptionSchedules.create({ from_subscription: sub.id });
@@ -119,8 +123,6 @@ Deno.serve(async (req) => {
               { items: [{ price: newPrice.id, quantity: 1 }] },
             ],
           });
-          // A smaller plan chosen after stopping means the artist wants to continue.
-          if (sub.cancel_at_period_end) await stripe.subscriptions.update(sub.id, { cancel_at_period_end: false });
           await admin.from("tier_subscriptions")
             .update({ pending_tier_id: tier.id, cancel_at_period_end: false, updated_at: new Date().toISOString() })
             .eq("user_id", user.id);
@@ -131,19 +133,50 @@ Deno.serve(async (req) => {
           });
         }
 
-        // Bigger plan now: drop any waiting smaller plan, then charge the difference.
-        if (scheduleId) await stripe.subscriptionSchedules.release(scheduleId);
-        await admin.from("tier_subscriptions").update({ pending_tier_id: null }).eq("user_id", user.id);
-        await stripe.subscriptions.update(sub.id, {
-          cancel_at_period_end: false,
-          metadata,
-        });
+        // Bigger plan now. Nothing the artist chose earlier (a stop, a waiting smaller plan) is
+        // changed unless the payment for the difference succeeds.
+        let waitingPriceId: string | null = null;
+        if (scheduleId) {
+          const schedule = await stripe.subscriptionSchedules.retrieve(scheduleId);
+          const next = schedule.phases[schedule.phases.length - 1]?.items?.[0]?.price;
+          const nextId = typeof next === "string" ? next : next?.id ?? null;
+          waitingPriceId = nextId && nextId !== item.price.id ? nextId : null;
+          // A plan controlled by a schedule cannot be changed directly.
+          await stripe.subscriptionSchedules.release(scheduleId);
+        }
         const paid = await upgradeAfterPayment(
           (params) => stripe.subscriptions.update(sub.id, params), item.id, newPrice.id,
         );
         if (!paid) {
-          return json({ error: "payment_required", message: "The upgrade is waiting for payment. Your current storage plan remains unchanged. Please check your payment method and try again." }, 402);
+          let restored = !waitingPriceId;
+          if (waitingPriceId) {
+            try {
+              const again = await stripe.subscriptionSchedules.create({ from_subscription: sub.id });
+              const current = again.phases[0];
+              await stripe.subscriptionSchedules.update(again.id, {
+                end_behavior: "release",
+                phases: [
+                  { items: [{ price: item.price.id, quantity: 1 }], start_date: current.start_date, end_date: current.end_date },
+                  { items: [{ price: waitingPriceId, quantity: 1 }] },
+                ],
+              });
+              restored = true;
+            } catch (e) {
+              console.error("create-checkout: could not restore the waiting smaller plan", e);
+              await admin.from("tier_subscriptions").update({ pending_tier_id: null }).eq("user_id", user.id);
+            }
+          }
+          return json({
+            error: "payment_required",
+            message: restored
+              ? "The payment for the bigger plan did not go through, so nothing was changed. Please check your payment method and try again."
+              : "The payment for the bigger plan did not go through. Your current plan is unchanged, but the smaller plan that was waiting to start has been cancelled; please choose it again if you still want it.",
+          }, 402);
         }
+        await stripe.subscriptions.update(sub.id, { cancel_at_period_end: false, metadata });
+        await admin.from("tier_subscriptions")
+          .update({ pending_tier_id: null, cancel_at_period_end: false, updated_at: new Date().toISOString() })
+          .eq("user_id", user.id);
         return json({ changed: "now", tier: tier.name });
       }
     }
