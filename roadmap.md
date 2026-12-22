@@ -13,10 +13,10 @@
 - [x] Removing an account stops its payments first
 - [x] Old unused payment code removed
 - [x] Tried storage plans and the collector gift with the "GARF Payment Test" account
-- [ ] Jan to confirm the receipt signatory (Ingvar Straume, Secretary and Treasurer)
+- [x] Receipt signatory confirmed: Ingvar Straume is satisfied with "Ingvar Straume, Secretary and Treasurer" (2026-12-22)
 - [x] Jan tried a gift with his own email: the thank-you receipt email was sent (22:02 UTC, live EUR 1.00 gift)
 - [ ] After go-live: add the "refunded" notice for real payments; refunds of recurring gifts are not marked automatically
-- [ ] Jan may delete the "GARF Payment Test" account under Registered Users when finished
+- [x] "GARF Payment Test" account removed (2026-12-22)
 
 ## Donor payments (2026-12-21)
 - [x] Collector registration and annual-gift page explain that all donation proceeds support contemporary artists’ archives; registration invitation checked in the browser without creating an account.
