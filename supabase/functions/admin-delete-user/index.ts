@@ -77,6 +77,8 @@ Deno.serve(async (req) => {
       ["series_groups", "user_id"],
       ["user_uploads", "user_id"],
       ["user_storage_tiers", "user_id"],
+      ["tier_subscriptions", "user_id"],
+      ["donation_subscriptions", "user_id"],
       ["founding_artists", "user_id"],
       ["user_roles", "user_id"],
       ["profiles", "user_id"],
