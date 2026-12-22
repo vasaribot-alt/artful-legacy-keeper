@@ -130,13 +130,13 @@ async function buildPdf(r: Receipt): Promise<Uint8Array> {
     `may be retained for the donor's records and, where applicable, submitted to a national ` +
     `tax authority as evidence of a charitable contribution.`;
 
-  drawWrappedText(page, statement, marginX, y, width - marginX * 2, 10, font, ink, 13);
+  drawWrappedText(page, statement, marginX, y, width - marginX * 2 - 12, 10, font, ink, 13);
   y -= 13 * Math.ceil(statement.length / 95) + 16;
 
   if (r.notes) {
     page.drawText("Notes", { x: marginX, y, size: 8, font: bold, color: muted });
     y -= 12;
-    drawWrappedText(page, r.notes, marginX, y, width - marginX * 2, 10, font, ink, 13);
+    drawWrappedText(page, r.notes, marginX, y, width - marginX * 2 - 12, 10, font, ink, 13);
     y -= 13 * Math.ceil(r.notes.length / 95) + 12;
   }
 
